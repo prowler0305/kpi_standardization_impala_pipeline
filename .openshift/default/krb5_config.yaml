@@ -1,0 +1,33 @@
+apiVersion: v1
+data:
+  krb5.conf: |+
+    [libdefaults]
+    default_realm = INT.USC.LOCAL
+    dns_lookup_kdc = false
+    dns_lookup_realm = false
+    ticket_lifetime = 1d
+    renew_lifetime = 7d
+    forwardable = true
+    default_tgs_enctypes = rc4-hmac aes256-cts aes128-cts
+    default_tkt_enctypes = rc4-hmac aes256-cts aes128-cts
+    permitted_enctypes = rc4-hmac aes256-cts aes128-cts
+    udp_preference_limit = 1
+    kdc_timeout = 3000
+
+    [realms]
+    INT.USC.LOCAL = {
+      kdc = wimiduscdc001.int.usc.local
+      kdc = wimiduscdc002.int.usc.local
+      kdc = tnknxuscdc001.int.usc.local
+      kdc = tnknxuscdc002.int.usc.local
+      admin_server = tnknxuscdc001.int.usc.local
+    }
+
+    [domain_realm]
+    .uscc.com = INT.USC.LOCAL
+    uscc.com = INT.USC.LOCAL
+
+kind: ConfigMap
+metadata:
+  creationTimestamp: null
+  name: krb5-config

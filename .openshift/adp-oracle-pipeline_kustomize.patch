@@ -1,0 +1,194 @@
+- op: add
+  path: /objects/0/spec/template/spec/containers/0/env
+  value:
+  - name: PYTHONUNBUFFERED
+    value: '1'
+  - name: app_env
+    value: ${APP_ENV}
+  - name: db_host
+    value: ${DB_HOST}
+  - name: db_port
+    value: ${DB_PORT}
+  - name: db_name
+    value: ${DB_NAME}
+  - name: adp_api_url
+    value: ${ADP_API_URL}
+  - name: adp_platform_config_file
+    value: ${ADP_PLATFORM_CONFIG_FILE}
+  - name: KEYTAB_FILE
+    value: ${KEYTAB_FILE}
+  - name: KEYTAB_PRINCIPLE
+    value: ${KEYTAB_PRINCIPLE}
+  - name: KRB5_CONFIG
+    value: ${KRB5_CONFIG}
+  - name: USER
+    value: ${USER}
+  - name: KPI_LOGGING_LEVEL
+    value: ${KPI_LOGGING_LEVEL}
+  - name: kpi_logging_level
+    value: ${KPI_LOGGING_LEVEL}
+  - name: ROUTE_TIMEOUT
+    value: ${ROUTE_TIMEOUT}
+  - name: results_pool_timeout
+    value: ${RESULTS_POOL_TIMEOUT}
+  - name: results_pool_recycle
+    value: ${RESULTS_POOL_RECYCLE}
+  - name: results_pool_size
+    value: ${RESULTS_POOL_SIZE}
+  - name: results_max_overflow
+    value: ${RESULTS_MAX_OVERFLOW}
+   
+
+
+- op: add
+  path: /objects/0/spec/template/spec/containers/0/envFrom
+  value:
+  - secretRef:
+      name: adp-pipeline-secrets
+
+- op: add
+  path: /objects/0/spec/template/spec/containers/0/volumeMounts
+  value:
+  - mountPath: /opt/adp_pipeline_config_files
+    name: ${APP_NAME}-config-files
+    readOnly: true
+  - mountPath: /mnt
+    name: keytab-secret
+  - mountPath: /mnt/krb
+    name: krb5-config
+  - mountPath: /mnt/certs
+    name: cert-secret
+
+- op: add
+  path: /objects/0/spec/template/spec/volumes
+  value:
+  - configMap:
+      name: adp-pipeline-config
+    name: ${APP_NAME}-config-files
+  - configMap:
+      name: krb5-config
+    name: krb5-config
+  - name: cert-secret
+    secret:
+      secretName: hadoop-certs
+  - name: keytab-secret
+    secret:
+      secretName: keytab-secret
+
+- op: add
+  path: /parameters/-
+  value:
+    description: APP_ENV
+    displayName: APP_ENV
+    name: APP_ENV
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: DB_HOST
+    displayName: DB_HOST
+    name: DB_HOST
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: DB_PORT
+    displayName: DB_PORT
+    name: DB_PORT
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: DB_NAME
+    displayName: DB_NAME
+    name: DB_NAME
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: ADP_API_URL
+    displayName: ADP_API_URL
+    name: ADP_API_URL
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: ADP_PLATFORM_CONFIG_FILE
+    displayName: ADP_PLATFORM_CONFIG_FILE
+    name: ADP_PLATFORM_CONFIG_FILE
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the ceiling on how many connections the SQLAlchemy ConnectionPool
+      can grow up to.
+    displayName: RESULTS_MAX_OVERFLOW
+    name: RESULTS_MAX_OVERFLOW
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the initial size of the SQlAlchemy ConnectionPool when
+      ADP pipeline API starts up.
+    displayName: RESULTS_POOL_SIZE
+    name: RESULTS_POOL_SIZE
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the amount of seconds that SQLAlchemy will allow a connection
+      request to wait for a connection to become available in the ConnectionPool.
+    displayName: RESULTS_POOL_TIMEOUT
+    name: RESULTS_POOL_TIMEOUT
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the amount of seconds that SQLAlchemy will wait to recycle idle sessions.
+    displayName: RESULTS_POOL_RECYCLE
+    name: RESULTS_POOL_RECYCLE    
+- op: add
+  path: /parameters/-
+  value:
+    description: Location of the KINIT exec command.
+    displayName: KINIT_LOCATION
+    name: KINIT_LOCATION
+- op: add
+  path: /parameters/-
+  value:
+    description: Full path to Kerberos keytab file
+    displayName: KEYTAB_FILE
+    name: KEYTAB_FILE
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: Principle name used in conjunction with the Keytab File that was
+      built.
+    displayName: KEYTAB_PRINCIPLE
+    name: KEYTAB_PRINCIPLE
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: Informs OS where to find Kerberos configuration file
+    displayName: KRB5_CONFIG
+    name: KRB5_CONFIG
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: Logging Level
+    displayName: KPI_LOGGING_LEVEL
+    name: KPI_LOGGING_LEVEL
+    required: false 
+- op: add
+  path: /parameters/-
+  value:
+    description: Sets the OS environment variable to the service account used in Impala
+      otherwise DB connections will not work
+    displayName: USER
+    name: USER
+    required: true
+
+- op: add
+  path: /objects/2/metadata/annotations
+  value:
+    haproxy.router.openshift.io/timeout:  ${ROUTE_TIMEOUT}    

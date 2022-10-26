@@ -1,0 +1,74 @@
+{
+    "templates": [
+        {
+            "patchFile": "adp-oracle-pipeline_kustomize.patch",
+            "params": {
+                "CPU_LIMIT": "1000m",
+                "CPU_REQ": "300m",
+                "MEM_LIMIT": "5500Mi",
+                "MEM_REQ": "4Gi",
+                "REPLICAS": "8",
+                "ORGANIZATION": "Security Applications Analytics Automation",
+                "PYTHONUNBUFFERED": "1",
+                "APP_ENV": "config.QaConfig",
+                "SVC_PORT": "8080",
+                "DB_HOST": "ilscha03-devedb-02.uscc.com",
+                "DB_PORT": "5446",
+                "KEYTAB_FILE": "/mnt/svc_ea_dashboard.keytab",
+                "KRB5_CONFIG": "/mnt/krb/krb5.conf",
+                "KPI_LOGGING_LEVEL": "INFO",
+                "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
+                "USER": "svc_ea_dashboard",
+                "ROUTE_TIMEOUT": "240s",
+                "RESULTS_POOL_TIMEOUT":"30",
+                "RESULTS_POOL_SIZE":"30",
+                "RESULTS_POOL_RECYCLE":"1800",
+                "RESULTS_MAX_OVERFLOW":"30"
+            },
+            "dev": {
+                "params": {
+                    "DB_NAME": "adp_platform_dev",
+                    "ADP_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
+                    "KPI_LOGGING_LEVEL": "INFO",
+                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "ROUTE_HOST": "kpi-oracle-pipeline-dev.apps.engocp-np.uscc.com",
+                    "ROUTE_TIMEOUT": "240s",
+                    "REPLICAS": "1"
+                }
+            },
+            "prod": {
+                "params": {
+                    "APP_ENV": "config.ProductionConfig",
+                    "DB_HOST": "to-be-filled-in-later",
+                    "DB_PORT": "to-be-filled-in-later"
+                }
+            },
+            "templateName": "dc-svc-route-template",
+            "qa": {
+                "params": {
+                    "DB_NAME": "kpi_platform_qa",
+                    "ADP_API_URL": "https://kpi-api-qa.apps.engocp-np.uscc.com/api/v1",
+                    "KPI_LOGGING_LEVEL": "INFO",
+                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "ROUTE_HOST": "kpi-oracle-pipeline-qa.apps.engocp-np.uscc.com"
+                }
+            },
+            "uat": {
+                "params": {
+                    "DB_NAME": "kpi_platform_uat",
+                    "ADP_API_URL": "https://kpi-api-uat.apps.engocp-np.uscc.com/api/v1",
+                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "ROUTE_HOST": "kpi-oracle-pipeline-uat.apps.engocp-np.uscc.com"
+                }
+            },
+            "stg": {
+                "params": {
+                    "DB_NAME": "adp_platform_stg",
+                    "ADP_API_URL": "https://kpi-api-stg.apps.engocp-np.uscc.com/api/v1",
+                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "ROUTE_HOST": "kpi-oracle-pipeline-stg.apps.engocp-np.uscc.com"
+                }
+            }
+        }
+    ]
+}
