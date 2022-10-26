@@ -1,0 +1,132 @@
+from collections import namedtuple
+
+import requests
+from flask import current_app as adp_pipeline_app
+from requests import Response
+from requests.exceptions import ConnectionError
+from requests.adapters import HTTPAdapter, RetryError
+from urllib3 import Retry
+from urllib3.exceptions import InsecureRequestWarning
+
+from adp_pipeline import adp_config_dict
+from adp_pipeline.common import Common
+
+requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
+
+
+class AdpRestApi(object):
+    """
+    Encapsulates integration of the ADP Rest API via configurations settings and methods for calling the different
+    defined endpoints in the API.
+    """
+    def __init__(self):
+        self.adp_base = adp_pipeline_app.config.get("ADP_REST_API_BASE_URL")
+        self.adp_api_session = requests.Session()
+        self.num_retries = 5
+        self._retries = Retry(total=self.num_retries, backoff_factor=0.1, raise_on_status=True, status_forcelist=[500, 502, 503, 504])
+        self.adp_api_session.mount("https://", HTTPAdapter(max_retries=self._retries))
+
+        self.retry_err_msg = f"Oracle Pipeline has exceeded max retries ({self.num_retries}) to ADP REST API"
+        self.conn_err_msg = "Oracle Pipeline could not connect to ADP Rest API"
+        self.maintainers = adp_config_dict.get("adp_platform_maintainers")
+
+    def _get_request(self, requested_url: str, query_params: dict) -> Response:
+        """
+        Executes an HTTP Get Request to the URL provided using the adp_api_session HTTP request adapter. If certain
+        status codes are encountered (:'status_forcelist':) a retry is automatically done up to the maximum number of
+        retries (:'self.num_retries':) before a MaxRetryException is thrown.
+
+        All connection error exceptions are caught and logged as well.
+
+        :param requested_url: The FQDN of the url to be called
+        :param query_params: A dictionary of parameters to be added to the query string.
+        :return: HTTP Response object
+        """
+        try:
+            return self.adp_api_session.get(requested_url, params=query_params, verify=False)
+        except RetryError as re:
+            adp_pipeline_app.logger.exception(f"Max Number of retries called to ADP Rest API URL {requested_url}")
+            raise re
+        except ConnectionError as ce:
+            adp_pipeline_app.logger.exception(
+                f"Could not connect to ADP REST API at URL: {requested_url}")
+            raise ce
+
+    def _put_request(self, requested_url: str, put_body_payload: dict) -> Response:
+        """
+        Executes an HTTP PUT Request to the URL provided using the adp_api_session HTTP request adapter. If certain
+        status codes are encountered (:'status_forcelist':) a retry is automatically done up to the maximum number of
+        retries (:'self.num_retries':) before a MaxRetryException is thrown.
+
+        All connection error exceptions are caught and logged as well.
+
+        :param requested_url: The FQDN of the url to be called
+        :param put_body_payload: A dictionary of parameters to be added to the body of the PUT request via the :'data':
+                                parameter to the requests.put()
+        :return: HTTP Response object
+        """
+        try:
+            return self.adp_api_session.put(requested_url, data=put_body_payload, verify=False)
+        except RetryError as re:
+            adp_pipeline_app.logger.exception(f"Max Number of retries called to ADP Rest API URL {requested_url}")
+            raise re
+        except ConnectionError as ce:
+            adp_pipeline_app.logger.exception(
+                f"Could not connect to ADP REST API at URL: {requested_url}")
+            raise ce
+
+    def get_kpi(self, kpi_id: int) -> namedtuple:
+        """
+        Call the '/kpi' endpoint of the ADP REST API for a given `kpi_id` using an HTTP GET
+
+        :param kpi_id: The integer of the KPI_ID to retrieve data for.
+        :return: NamedTuple object with overall return code, Response object, dict of JSON payload from Response or None
+         if any error/exception occurs
+        """
+        adp_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "adp_api_resp", "kpi_resp_dict"])
+        try:
+            kpi_def_resp = self._get_request(requested_url=f"{self.adp_base}/kpi", query_params=dict(kpi_id=kpi_id))
+            if kpi_def_resp.status_code == requests.codes.ok:
+                try:
+                    return adp_api_resp_tuple(True, kpi_def_resp, kpi_def_resp.json())
+                except ValueError:
+                    adp_pipeline_app.logger.exception(f"Data returned from KPI Definition for KPI ID {kpi_id} "
+                                                      f"is not in valid JSON format")
+                    return adp_api_resp_tuple(False, kpi_def_resp, None)
+            else:
+                adp_pipeline_app.logger.error(
+                    f"Retrieving information for KPI '{kpi_id}' returned status code: {kpi_def_resp.status_code} | Reason: {kpi_def_resp.reason}")
+                return adp_api_resp_tuple(False, kpi_def_resp, None)
+
+        except RetryError:
+            Common.create_email(self.retry_err_msg, self.maintainers, "")
+            return adp_api_resp_tuple(False, None, None)
+        except ConnectionError:
+            Common.create_email(self.conn_err_msg, self.maintainers, "")
+            return adp_api_resp_tuple(False, None, None)
+
+    def update_kpi(self, update_payload: dict) -> namedtuple:
+        """
+        Call the '/kpi' endpoint of the ADP REST API for a given `kpi_id` using an HTTP PUT
+
+        :param update_payload: dictionary of parameters to put into the PUT body of the Request
+        :return: :return: NamedTuple object with overall return code and Response object
+        """
+        adp_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "adp_api_resp"])
+        try:
+            update_resp = self._put_request(requested_url=f"{self.adp_base}/kpi", put_body_payload=update_payload)
+            if update_resp.status_code == requests.codes.ok:
+                return adp_api_resp_tuple(True, update_resp)
+            else:
+                adp_pipeline_app.logger.error(
+                    f"Retrieving information for KPI '{update_payload.get('kpi_id')}' returned status code: {update_resp.status_code} | Reason: {update_resp.reason}")
+                return adp_api_resp_tuple(False, update_resp)
+
+        except RetryError:
+            Common.create_email(self.retry_err_msg, self.maintainers, "")
+            return adp_api_resp_tuple(False, None)
+        except ConnectionError:
+            adp_pipeline_app.logger.error(
+                f"Could not update kpi_id: {update_payload.get('kpi_id')} | with kpi_time_agg_json: {update_payload['kpi_time_agg_json']}")
+            Common.create_email(self.conn_err_msg, self.maintainers, "")
+            return adp_api_resp_tuple(False, None)

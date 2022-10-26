@@ -1,0 +1,679 @@
+import json
+from collections import namedtuple
+from datetime import datetime, timedelta
+from typing import Union
+import traceback
+
+from flask import current_app as adp_pipeline_app
+from sqlalchemy.exc import IntegrityError
+
+from adp_pipeline import adp_config_dict
+from adp_pipeline.common import Common
+from adp_pipeline.core.database import Database
+from adp_pipeline.core.validation import Validation
+from adp_pipeline.exceptions import InvalidJsonFormat, RetrieveSourceDataError, WriteAttributeError
+from adp_pipeline.resources.errors import InternalServerError
+from adp_pipeline.services.adp_rest_api import AdpRestApi
+from adp_pipeline.services.database_helpers import DatabaseHelper
+from adp_pipeline.services.results import Results
+
+
+class Definition(object):
+    """
+    Encapsulates methods and data related to the KPI ID definition that is being processed.
+    """
+    def __init__(self, kpi_definition_resp_dict: dict, time_agg: str):
+        self._kpi_definition_resp_dict = kpi_definition_resp_dict
+        self.time_agg_update_template = dict(time_agg=None, time_agg_details_to_update=None)
+        self.time_agg_advance_defaults = {"1M": 1 / 24 / 60, "5M": 5 / 24 / 60, "QH": 15 / 24 / 60, "HR": 1 / 24,
+                                          "DY": 1, "WK": 7, "IW": 7, "MO": 31, "YR": 366}
+        self._time_agg = time_agg
+        self._kpi_id = None
+        self._kpi_def = None
+        self._list_o_cc_addrs = None
+        self._methodology_type_dict = None
+        self._connection_def = None
+        self._connection_def_parameters_dict = None
+        self._connection_type = None
+        self._days_to_pull = None
+        self._pull_window_end = None
+        self._kpi_params_dict = None
+        self._kpi_time_agg_dict = None
+        self.__database_instance = Database()
+        self.__results_instance = None
+        self._max_kpi_group_date_rows_list = None
+        self.__validation_instance = Validation(self)
+        self._is_impala = None
+        self._adp_rest_api = AdpRestApi()
+        self._parse_kpi_def_resp()
+
+    @property
+    def time_agg(self) -> Union[None, str]:
+        return self._time_agg
+
+    @time_agg.setter
+    def time_agg(self, value: str):
+        self._time_agg = value
+        self.time_agg_update_template['time_agg'] = value
+
+    @property
+    def kpi_id(self) -> Union[None, int]:
+        return self._kpi_id
+
+    @kpi_id.setter
+    def kpi_id(self, value: int):
+        self._kpi_id = value
+
+    @property
+    def kpi_def(self) -> Union[None, dict]:
+        return self._kpi_def
+
+    @kpi_def.setter
+    def kpi_def(self, value: dict):
+        self._kpi_def = value
+
+    @property
+    def list_o_cc_addrs(self) -> Union[None, list]:
+        return self._list_o_cc_addrs
+
+    @list_o_cc_addrs.setter
+    def list_o_cc_addrs(self, value: str):
+        """
+        :param value: A string with a single value or "," delineated.
+        :return: sets attribute
+        """
+        if isinstance(self._list_o_cc_addrs, list):
+            self._list_o_cc_addrs.extend(value.split(","))
+        else:
+            self._list_o_cc_addrs = value.split(",")
+
+    @property
+    def methodology_type_dict(self) -> Union[None, dict]:
+        return self._methodology_type_dict
+
+    @methodology_type_dict.setter
+    def methodology_type_dict(self, value: dict):
+        self._methodology_type_dict = value
+
+    @property
+    def connection_def(self) -> Union[None, dict]:
+        return self._connection_def
+
+    @connection_def.setter
+    def connection_def(self, value: dict):
+        self._connection_def = value
+
+    @property
+    def connection_type(self) -> Union[None, dict]:
+        return self._connection_type
+
+    @connection_type.setter
+    def connection_type(self, value: dict):
+        self._connection_type = value
+
+    @property
+    def days_to_pull(self) -> Union[None, float]:
+        return self._days_to_pull
+
+    @days_to_pull.setter
+    def days_to_pull(self, value: Union[int, str, float]):
+        self._days_to_pull = float(value)
+
+    @property
+    def kpi_params_dict(self) -> Union[None, dict]:
+        return self._kpi_params_dict
+
+    @kpi_params_dict.setter
+    def kpi_params_dict(self, value: dict):
+        self._kpi_params_dict = value
+
+    @property
+    def kpi_time_agg_dict(self) -> Union[None, dict]:
+        return self._kpi_time_agg_dict
+
+    @kpi_time_agg_dict.setter
+    def kpi_time_agg_dict(self, value: dict):
+        self._kpi_time_agg_dict = value
+
+    @property
+    def connection_string(self):
+        return self.__database_instance.connection_string
+
+    @property
+    def last_run_datetime(self) -> datetime:
+        return datetime.strptime(self.kpi_time_agg_dict.get(self.time_agg).get("T_LAST_RUN_UTC"), "%Y-%m-%d %H:%M:%S")
+
+    @property
+    def pull_window_end(self):
+        return self._pull_window_end
+
+    @pull_window_end.setter
+    def pull_window_end(self, value: datetime):
+        self._pull_window_end = value
+
+    @property
+    def validation_instance(self):
+        return self.__validation_instance
+
+    @validation_instance.setter
+    def validation_instance(self, value):
+        raise WriteAttributeError(
+            "validation_instance is private and read-only. It can only be set by the cls::Definition")
+
+    def _parse_kpi_def_resp(self):
+        """
+        Parse the KPI Definitions HTTP Response object into separate class attribute data
+        structures
+        :return: Nothing
+        """
+        self.kpi_def = self._kpi_definition_resp_dict.get("kpi_definitions")[0]
+        self.list_o_cc_addrs = self.kpi_def.get("owner_email_addr")
+        self.list_o_cc_addrs = self.kpi_def.get("supported_by_email_addr")
+        self.methodology_type_dict = self.kpi_def.get("methodology_type_detail")
+        self.connection_def = self.kpi_def.get("connection_def")
+        self.connection_type = self.connection_def.get("connection_type")
+
+        try:
+            self.kpi_params_dict = Common.get_dict_from_json(self.kpi_def, attr_with_json="kpi_parameters_json")
+            self.kpi_time_agg_dict = Common.get_dict_from_json(self.kpi_def, attr_with_json="kpi_time_agg_json")
+            if not self.connection_def.get("connection_parameters_json") is None:
+                self._connection_def_parameters_dict = Common.get_dict_from_json(self.connection_def,attr_with_json="connection_parameters_json")
+        except InvalidJsonFormat as ijf:
+            adp_pipeline_app.logger.exception(
+                f"Invalid JSON Format for {ijf.error_data} in KPI ID: {self.kpi_id}.")
+
+            email_subject = f"Invalid JSON Format for {ijf.error_data} in KPI ID: {self.kpi_id}"
+            to_address = self.kpi_def.get("runerr_alert_email_addr").split(",")
+            email_body = f"The contents of the `{ijf.error_data}` for KPI Definitions {self.kpi_id}:\n\n{self.kpi_def.get(ijf.error_data)}"
+            Common.create_email(email_subject, to_addrs=to_address, body_content=email_body,
+                                cc_addrs=self.list_o_cc_addrs)
+
+            raise InternalServerError
+        self._is_impala = self.connection_type.get("driver") == 'impala'
+                
+        self.days_to_pull = self.kpi_time_agg_dict.get(self.time_agg).get('T_DAYSTOPULL')
+        self.pull_window_end = self.last_run_datetime + timedelta(minutes=int(self.days_to_pull*24*60))
+
+    def build_connection_string(self) -> bool:
+        """
+        Interface routine to build the database connection string used to retrieve the source KPI data for the KPI ID
+        being processed.
+        """
+        if self.connection_type is None or self.connection_def is None:
+            adp_pipeline_app.logger.critical(
+                f"Connection string cannot be built due to important information is missing"
+                f" - connection_type: {self.connection_type} | connection_def: {self.connection_def}")
+            return False
+        else:
+            if self.__database_instance.build_connect_string(connection_type_dict=self.connection_type,
+                                                             connection_def_dict=self.connection_def):
+                return True
+            else:
+                return False
+
+    @property
+    def sql_statement(self) -> Union[None, str]:
+        return self.__database_instance.sql_obj
+
+    def build_sql_statement(self) -> bool:
+        """
+        Interface routine to build the SQL statement using the KPI IDs methodology template.
+        :return:
+        """
+        build_sql_rc = self.__database_instance.build_sql_statement(
+            self.methodology_type_dict.get("methodology_query_template"), self.kpi_def,
+            json.loads(self.methodology_type_dict.get("methodology_json")), self.time_agg, self.kpi_params_dict,
+            self.kpi_time_agg_dict)
+
+        if not build_sql_rc:
+            adp_pipeline_app.logger.info(
+                f"KPI Parameters: {self.__database_instance.sql_obj} for KPI ID: {self.kpi_id} "
+                f"not found in KPI Methodology SQL Template for Methodology ID: "
+                f"{self.methodology_type_dict.get('methodology_id')}")
+            email_subject = f"Missing KPI SQL Parameters for KPI Definition: {self.kpi_def.get('kpi_name')}"
+            to_address = self.methodology_type_dict.get("owner_email_addr").split(",")
+            self.list_o_cc_addrs.extend(self.methodology_type_dict.get("supported_by_email_addr").split(","))
+            email_body = f"Following KPI SQL Parameters provided for KPI Definition ID: {self.kpi_id} " \
+                         f"were not found in the SQL Query Template:\n{self.sql_statement}\n"
+            Common.create_email(email_subject, to_addrs=to_address, body_content=email_body,
+                                cc_addrs=self.list_o_cc_addrs)
+
+        return build_sql_rc
+
+    def create_partition(self) -> bool:
+        """
+        Create all the necessary partitions needed for this KPI ID processing and future partitions needed.
+        :return:
+        """
+        if self.__database_instance.partition_instance is None:
+            self.__database_instance.create_partition_instance(self.time_agg, starting_date_time=self.last_run_datetime,
+                                                               num_of_days=self.kpi_time_agg_dict.get(
+                                                                   self.time_agg).get("T_DAYSTOPULL"))
+        if self.__database_instance.partition_instance.create_partition():
+            return True
+        else:
+            email_subj = f"Oracle Data Pipeline was not able to create partition(s)"
+            to_address = adp_config_dict.get("adp_platform_maintainers").split(",")
+            email_body = f"A partition for KPI Def ID: {self.kpi_id} | KPI Name: {self.kpi_def.get('kpi_name')}"
+            Common.create_email(email_subj, to_addrs=to_address, body_content=email_body, cc_addrs=self.list_o_cc_addrs)
+            return False
+
+    def retrieve_kpi_source_data(self) -> bool:
+        """
+        For the KPI ID retrieve the source data.
+        :return:
+        """
+        try:
+            if self.connection_type.get("driver") == "impala":
+                connect_type_params_dict = Common.get_dict_from_json(self.connection_type,
+                                                                     attr_with_json="conn_type_parameters_json")
+                retrieved_results = self.__database_instance.retrieve_data(connection_type_params_dict=connect_type_params_dict,connection_def_dict = self._connection_def_parameters_dict)
+            else:
+                retrieved_results = self.__database_instance.retrieve_data()
+
+            if retrieved_results.num_rows > 0:
+                self.__results_instance = Results(results_tuple=retrieved_results, time_agg=self.time_agg)
+                return True
+            else:
+                adp_pipeline_app.logger.warning(
+                    f"No records retrieved for this execution of KPI Def: {self.kpi_id} using a last"
+                    f" run date of: {self.last_run_datetime}.")
+                adp_pipeline_app.logger.debug(f"\n Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
+                return False
+        except RetrieveSourceDataError as excp:
+            adp_pipeline_app.logger.exception(f"Retrieving source data for KPI ID: {self.kpi_id}, "
+                                              f"encountered a database error {excp}: "
+                                              )
+            email_subj = f"Critical Error: Oracle KPI Pipeline encountered Database Exception Retrieving data for kpi_id: {self.kpi_id}"
+            to_address = adp_config_dict.get("adp_platform_maintainers").split(",")
+            body_content = f"Exception {excp} occurred while retrieving source data for KPI ID: {self.kpi_id}\n\n" \
+                           f"{traceback.print_exc()}\n\n" \
+                           f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"
+            Common.create_email(email_subj, to_address, body_content)
+            return False
+
+    @property
+    def max_kpi_group_date_rows_list(self):
+        return self._max_kpi_group_date_rows_list
+
+    @max_kpi_group_date_rows_list.setter
+    def max_kpi_group_date_rows_list(self, value: list):
+        raise WriteAttributeError("This property is read-only, as max_kpi_group_date_rows_list, is only set by the use "
+                                  "of method get_kpi_group_lower_limit_query()")
+
+    def get_kpi_group_lower_limits(self) -> bool:
+        """
+        Interface routine to retrieve the list of kpi group max dates.
+        :return:
+        """
+        max_kpi_group_date_query = self.__database_instance.kpi_group_lower_limit_query(self.time_agg,
+                                                                                        self.kpi_id,
+                                                                                        self.kpi_time_agg_dict)
+        self._max_kpi_group_date_rows_list = DatabaseHelper.run_query(max_kpi_group_date_query)
+        if self.max_kpi_group_date_rows_list is None:
+            adp_pipeline_app.logger.critical(
+                f"Problem retrieving max KPI group values from kpi_results table BEFORE table update for kpi_id: {self.kpi_id}")
+            email_subj = f"Critical Error: Oracle KPI Pipeline encountered Internal Database Exception for kpi_id: {self.kpi_id}"
+            to_address = adp_config_dict.get("adp_platform_maintainers").split(",")
+            body_content = f"Exception occurred during query to retrieve Max Dates by Kpi Group BEFORE inserting the KPI results for KPI ID: {self.kpi_id}\n\n" \
+                           f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"
+            Common.create_email(email_subj, to_address, body_content)
+            raise InternalServerError
+        else:
+            return True
+
+    def process_results(self) -> Union[bool, InternalServerError]:
+        """
+        :return:
+        """
+        setattr(self, "max_kpi_group_date_after_update_dict", self.__results_instance.prep_results(self.max_kpi_group_date_rows_list))
+        # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
+        #  recent than the last_run_utc for this kpi_id
+        # INFO:  Processing Exceptions Flow:  Check if there are results.  IF so, run insert and then validate insert results
+        #                                   Potential outcomes from insert:  no new dates in data, 
+        if len(self.__results_instance.original_results) > 0:
+            # INFO: if there are still records after prep attempt to write
+            self.__results_instance.insert_kpi_results()
+            if self.__results_instance.inserted_tuple.return_code:
+                if len(self.max_kpi_group_date_after_update_dict) > 0:
+                    # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
+                    enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
+                    last_run_datetime_after_update_min = min(self.max_kpi_group_date_after_update_dict.values())
+                    #INFO: Only warn when enable_override is false or not configured
+                    if not enable_override:
+                        self.__validation_instance.last_run_threshold_check(max_kpi_group_data=self.max_kpi_group_date_after_update_dict)
+
+                    if last_run_datetime_after_update_min > self.last_run_datetime:
+                        # INFO: Update KPI_DEFINITION kpi_time_agg_json with new T_LAST_RUN_UTC for the execution time_agg
+                        self.time_agg_update_template["time_agg"] = self.time_agg
+                        self.time_agg_update_template["time_agg_details_to_update"] = dict(
+                            T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
+                            LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+                            FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+                            FETCHED_ROWS=f"{self.__results_instance.rows_fetched}",
+                            INSERT_DURATION=f"{self.__results_instance.inserted_tuple.insert_duration}",
+                            INSERTED_ROWS=f"{len(self.__results_instance.original_results)}")
+
+                        kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                                kpi_time_agg_json=json.dumps(self.time_agg_update_template))
+                        update_resp_tuple = self._adp_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                        if not update_resp_tuple.return_code:
+                            raise InternalServerError
+                        else:
+                            return True
+                    else:
+                        adp_pipeline_app.logger.warning(
+                                f"The max date per kpi group list was populated after the insert for kpi_id:{self.kpi_id},"
+                                f" but the last_run_utc {last_run_datetime_after_update_min} was <= last_run_datetime of {self.last_run_datetime} |"
+                                f" However, {len(self.__results_instance.original_results)} records were inserted in {self.__results_instance.inserted_tuple.insert_duration} time."
+                        )
+                           
+                        self.time_agg_update_template["time_agg"] = self.time_agg
+                        self.time_agg_update_template["time_agg_details_to_update"] = dict(
+                            LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+                            FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+                            FETCHED_ROWS=f"{self.__results_instance.rows_fetched}",
+                            INSERT_DURATION=f"{self.__results_instance.inserted_tuple.insert_duration}",
+                            INSERTED_ROWS=f"{len(self.__results_instance.original_results)}")
+
+                        kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                                kpi_time_agg_json=json.dumps(self.time_agg_update_template))
+                        update_resp_tuple = self._adp_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                        if not update_resp_tuple.return_code:
+                            raise InternalServerError
+                        else:
+                            return True
+                else:
+                    adp_pipeline_app.logger.warning(
+                        f"No new data could be curated for kpi_id: {self.kpi_id} | "
+                        f"The last_run_datetime: {last_run_datetime_after_update_min} after update was "
+                        f"not greater than the starting last_run_datetime: {self.last_run_datetime}.")
+                    adp_pipeline_app.logger.debug(f"\n Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
+                    return False
+            else:  # INFO: some problem occurred trying to handle inserting curated results
+                self.handle_insertion_errors(inserted_results_nt=self.__results_instance.inserted_tuple)
+        else:
+            self._advance_old(safety_threshold_multiplier=2)
+            return False
+
+    def handle_insertion_errors(self, inserted_results_nt: namedtuple):
+        """
+        Interrogate information as to why inserting the curated data was not successful
+        :param inserted_results_nt: namedtuple that contains the obj and attribute information about inserting the curated
+        results into the internal database.
+        :return:
+        """
+        if not inserted_results_nt.return_code:
+            if isinstance(inserted_results_nt.except_obj, IntegrityError):
+                adp_pipeline_app.logger.exception(
+                    f"Integrity Error occurred inserting curated KPI Results data for KPI Def | ID: "
+                    f"{self.kpi_id} Name: {self.kpi_def.get('kpi_name')} | using Methodology Type | "
+                    f"ID: {self.methodology_type_dict.get('methodology_id')} | Name: {self.methodology_type_dict.get('methodology_name')}")
+                email_subj = f"Integrity Violation with KPI Methodology Type {self.methodology_type_dict.get('methodology_id')}:{self.methodology_type_dict.get('methodology_name')}"
+                to_address = self.methodology_type_dict.get("owner_email_addr").split(",")
+                self.list_o_cc_addrs.extend(
+                    self.methodology_type_dict.get("supported_by_email_addr").split(","))
+                email_body = f"Error code: {inserted_results_nt.except_obj.orig.pgcode}\n" \
+                             f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
+                             f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
+                             f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
+                Common.create_email(email_subj, to_addrs=to_address, body_content=email_body,
+                                    cc_addrs=self.list_o_cc_addrs)
+                raise InternalServerError
+            else:
+                adp_pipeline_app.logger.exception(
+                    f"Update data task for KPI definition '{self.kpi_id} 'encountered the Exception"
+                    f" below:\n"
+                    f"{traceback.print_exc()}\n"
+                )
+                
+                raise InternalServerError
+        else:
+            adp_pipeline_app.logger.critical(f"No max KPI group dates from curated kpi_results for kpi_id:{self.kpi_id} ")
+            email_subj = "Critical Error: Oracle KPI Pipeline encountered Empty set of Max KPI Group Dates"
+            to_address = adp_config_dict.get("adp_platform_maintainers")
+            body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
+                           f"KPI ID: {self.kpi_id} came up empty.\n{traceback.print_exc()}\n" \
+                           f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
+            Common.create_email(email_subj, to_address, body_content=body_content)
+            raise InternalServerError
+
+    @staticmethod
+    def built_kpi_group_match(match_to: datetime, kpi_groups: dict) -> list:
+        """
+        For a set of KPI Group datetimes find and return those that match the given match_to parameter.
+        :param match_to: the datetime object to match to find which kpi group name it belongs to
+        :param kpi_groups: a dictionary of kpi group names: datetimes
+        :return: a list of kpi group names that have a matching datetime.
+        """
+        kpi_group_name_list = list()
+        for kpi_group_name, kpi_group_date in kpi_groups.items():
+            if kpi_group_date == match_to:
+                kpi_group_name_list.append(kpi_group_name)
+        return kpi_group_name_list
+
+    def evaluate_stuck(self):
+        """
+        :return:
+        """
+        self.time_agg_update_template["time_agg"] = self.time_agg
+        if self.max_kpi_group_date_rows_list is not None and len(self.max_kpi_group_date_rows_list) > 0:
+            min_date = min(dict(self.max_kpi_group_date_rows_list).values())
+            max_date = max(dict(self.max_kpi_group_date_rows_list).values())
+        else:
+            return True
+
+        
+
+        # INFO: Should discuss the order is correct between checking for enable_override vs. self healing update due to
+        #   problem updating last_run_utc
+        enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
+        if enable_override: 
+            if self.pull_window_end <= datetime.utcnow():
+                return self._override_stuck(min_date, max_date)
+            else:
+                #INFO:  need alternative action for when enable override is true, but the pull_window_end is not less than now.
+                adp_pipeline_app.logger.info(f"Enable Override configured, but end date of {self.pull_window_end} is still in future for kpi_id:{self.kpi_id} ")
+                self.time_agg_update_template["time_agg_details_to_update"] = dict(
+                    T_LAST_RUN_UTC=min_date.strftime("%Y-%m-%d %H:%M:%S"),
+                    LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+                    FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+                    FETCHED_ROWS = f"{self.__results_instance.rows_fetched}",
+                    INSERT_DURATION=f"No Records Inserted",
+                    INSERTED_ROWS = f"0")
+                kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                        kpi_time_agg_json=json.dumps(
+                                            self.time_agg_update_template))
+                update_resp_tuple = self._adp_rest_api.update_kpi(
+                    update_payload=kpi_def_put_dict)
+                if not update_resp_tuple.return_code:
+                    raise InternalServerError
+                return True
+        else:
+            # INFO: put below code into separate class method that override stuck is false.
+            #  IF check to see if the min(max_kpi_group_date_rows_list) is greater than the current
+            #  LAST_RUN_UTC then there was a problem updating the last run utc after data was
+            #  inserted into the KPI Results table then we need to update it with the min(max_kpi_group_date_rows_list).
+            if min_date > self.last_run_datetime:
+                adp_pipeline_app.logger.debug(
+                                f"Task to update data for KPI definition: {self.kpi_id} " \
+                                f"produced records, however after removing duplicates from retrieved data there were " \
+                                f"no new records remaining to publish. ")
+                self.time_agg_update_template["time_agg_details_to_update"] = dict(
+                    T_LAST_RUN_UTC=min_date.strftime("%Y-%m-%d %H:%M:%S"),
+                    LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+                    FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+                    FETCHED_ROWS = f"{self.__results_instance.rows_fetched}",
+                    INSERT_DURATION=f"NO INSERTION. SHOULD CLEAR ON NEXT RUN.")
+                kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                        kpi_time_agg_json=json.dumps(
+                                            self.time_agg_update_template))
+                update_resp_tuple = self._adp_rest_api.update_kpi(
+                    update_payload=kpi_def_put_dict)
+                if not update_resp_tuple.return_code:
+                    raise InternalServerError
+
+            else:  # INFO ensure that the date settings guarantee this is now stuck and could not advance with the arrival of datapoints starting now.
+                if self.pull_window_end < datetime.now():  # INFO: last_run + days to pull is no longer in the future so no chance the timeagg can advance now
+                    # INFO: Send mail to owner, supported_by, and runerr_alert as the TO: indicating KPI Def has been Disabled
+                    # INFO: Set KPI Def for this Time AGG status to Disabled.
+                    adp_pipeline_app.logger.critical(
+                                f"Task to update data for KPI definition: {self.kpi_id}  " \
+                                f"produced records, however after removing duplicates from retrieved data there were " \
+                                f"no new records remaining to publish. KPI is disabled for time agg {self.time_agg} ")
+                    email_subject = f"Critical | KPI ID:{self.kpi_id} | Time Agg: " \
+                                    f"{self.time_agg} is being disabled."
+                    to_address = self.kpi_def.get("runerr_alert_email_addr").split(",")
+                    to_address.extend(self.kpi_def.get("supported_by_email_addr").split(","))
+                    to_address.extend(
+                        self.kpi_def.get("owner_email_addr", self.kpi_def.get("supported_by_email_addr")).split(
+                            ","))
+                    email_body = f"KPI Name: {self.kpi_def.get('kpi_name')} is being disabled due to it has been unable to update its LAST_RUN_UTC, and the window it could pull is now in the past.\n\n" \
+                                 f"Additional information:\n" \
+                                 f"Current LAST_RUN_UTC: {self.last_run_datetime.strftime('%Y-%m-%d %H:%M:%S')}\n" \
+                                 f"T_DAYSTOPULL: {self.days_to_pull}\n" \
+                                 f"Min(oldest) KPI Group Date: {min(dict(self.max_kpi_group_date_rows_list).values()).strftime('%Y-%m-%d %H:%M:%S')}\n" \
+                                 f"\tKPI Groups having the oldest date: " \
+                                 f"{json.dumps(self.built_kpi_group_match(match_to=min_date, kpi_groups=dict(self.max_kpi_group_date_rows_list)), indent=3)}\n" \
+                                 f"Max(youngest) KPI Group Date: {max_date.strftime('%Y-%m-%d %H:%M:%S')}\t\n" \
+                                 f"KPI Data Generation End Date (calculated: LAST_RUN_UTC + T_DAYSTOPULL):{self.pull_window_end.strftime('%Y-%m-%d %H:%M:%S')}\n\n " \
+                                 f"Populated SQL Query Template that generated this condition:\n{self.sql_statement}"
+                    Common.create_email(email_subject, to_addrs=to_address, body_content=email_body)
+                    self.time_agg_update_template["time_agg_details_to_update"] = dict(PIPELINE_DISABLED=True)
+                    kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                            kpi_time_agg_json=json.dumps(self.time_agg_update_template))
+                    update_resp_tuple = self._adp_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                    if not update_resp_tuple.return_code:
+                        raise InternalServerError
+
+    def _override_stuck(self, min_date: datetime, max_date: datetime) -> Union[bool, InternalServerError]:
+        """
+        Pull the definitions days to advance data and calculate what the new last_run_utc should be. Update the advance
+        history. Then use the default for advance to update the definitions advance days so that future advancements
+        will not do large jumps to prevent big gaps of data.
+        Take then the new last_run_utc, unpdated advance history, and advance days default and call the REST API to
+        update this definitions information for the time_agg.
+        :param min_date:
+        :param max_date:
+        :return: Bool indicating the success of advancing the last_run_utc or raise an InternalServerError Exception if
+                any failure occurs with the REST API to update the information.
+        """
+        adp_pipeline_app.logger.warning(
+                                f"Task to update data for KPI definition:  {self.kpi_id}  " \
+                                f"produced records, however after removing duplicates from retrieved data there were " \
+                                f"no new records remaining to publish. Automatically advancing to avoid kpi getting stuck.")                        
+        override_advance_days = float(self.kpi_time_agg_dict.get(self.time_agg).get("OVERRIDE_ADVANCE_DAYS",
+                                                                                    str(self.time_agg_advance_defaults.get(
+                                                                                        self.time_agg))))
+        new_last_run_utc = min_date + timedelta(minutes=int(override_advance_days * 24 * 60))
+        advance_history = self.kpi_time_agg_dict.get(self.time_agg).get("ADVANCE_HISTORY", list())
+        advance_history.append(dict(ADVANCE_TIME=datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+                                    NEW_LAST_RUN_UTC=new_last_run_utc.strftime("%Y-%m-%d %H:%M:%S")))
+        if len(advance_history) > 20:
+            advance_history.pop(0)
+        # INFO - Reset Override Advance Days so that a single large override is only a one-time event to avoid
+        #  artificial gaps in case the person overriding forgets to reset.
+        self.time_agg_update_template["time_agg_details_to_update"] = dict(
+            T_LAST_RUN_UTC=new_last_run_utc.strftime("%Y-%m-%d %H:%M:%S"),
+            OVERRIDE_ADVANCE_DAYS=f"{self.time_agg_advance_defaults.get(self.time_agg)}",
+            LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+            FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+            FETCHED_ROWS = f"{self.__results_instance.rows_fetched}", 
+            INSERT_DURATION=f"NO INSERTION - Time Advanced",
+            INSERTED_ROWS = "0",
+            ADVANCE_HISTORY=advance_history)
+        email_subject = f"Critical | KPI ID:{self.kpi_id} | Time Agg: {self.time_agg}" \
+                        f" has hit auto-advance conditions."
+        to_address = self.list_o_cc_addrs
+        to_address.extend(self.kpi_def.get("runerr_alert_email_addr").split(","))
+        email_body = f"KPI Name: {self.kpi_def.get('kpi_name')} appears to be stuck. Since auto advance is enabled for " \
+                     f" this kpi, the last_run_utc has been advanced to {new_last_run_utc}. \n\n  " \
+                     f"Additional information:\n" \
+                     f"\tCurrent LAST_RUN_UTC: {self.kpi_time_agg_dict.get(self.time_agg).get('T_LAST_RUN_UTC')}\n" \
+                     f"\tT_DAYSTOPULL: {self.days_to_pull}\n" \
+                     f"\tMin(oldest) KPI Group Date: {min_date.strftime('%Y-%m-%d %H:%M:%S')}\n" \
+                     f"\tMax(youngest) KPI Group Date: {max_date.strftime('%Y-%m-%d %H:%M:%S')}\t\n" \
+                     f"\tKPI Groups having the oldest date: " \
+                     f"{json.dumps(self.built_kpi_group_match(match_to=min_date, kpi_groups=dict(self.max_kpi_group_date_rows_list)), indent=3)}\n" \
+                     f"\tKPI Data Generation End Date (calculated: LAST_RUN_UTC + T_DAYSTOPULL): " \
+                     f"{datetime.strptime(self.kpi_time_agg_dict.get(self.time_agg).get('T_LAST_RUN_UTC'), '%Y-%m-%d %H:%M:%S') + timedelta(days=self.days_to_pull)}\n\n" \
+                     f"\tPopulated SQL Query Template that generated this email:\n{self.sql_statement}\n\n" \
+                     f"\tMost recent {len(advance_history)} automatic advances: \n {json.dumps(advance_history, indent=1)}\n"
+        Common.create_email(email_subject, to_addrs=to_address, body_content=email_body)
+
+        kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                kpi_time_agg_json=json.dumps(
+                                    self.time_agg_update_template))
+        update_resp_tuple = self._adp_rest_api.update_kpi(
+            update_payload=kpi_def_put_dict)
+        if not update_resp_tuple.return_code:
+            raise InternalServerError
+        return True
+
+    def _advance_old(self,safety_threshold_multiplier:int) -> Union[bool, InternalServerError]:
+        """
+        Evaluate last_run_utc and if older than needed, advance by t_days_to_pull (not more than current) Update Aging_advance
+        history. Take then the new last_run_utc, updated aging advance history  and call the REST API to
+        update this definitions information for the time_agg.
+        :param min_date:
+        :param max_date:
+        :return: Bool indicating the success of advancing the last_run_utc or raise an InternalServerError Exception if
+                any failure occurs with the REST API to update the information.
+        """
+            
+        ## DISABLE FOR NOW
+        return True            
+        if safety_threshold_multiplier is None:
+            safety_threshold_multiplier = 2
+        last_run_utc = datetime.strptime(self.kpi_time_agg_dict.get(self.time_agg).get('T_LAST_RUN_UTC'), '%Y-%m-%d %H:%M:%S')
+        safety_date = last_run_utc + timedelta(minutes=int(self.days_to_pull * 24 * 60 * safety_threshold_multiplier))
+        new_last_run_utc = last_run_utc + timedelta(minutes=int(self.days_to_pull * 24 * 60))
+        if safety_date > datetime.utcnow():
+            return True
+            
+        adp_pipeline_app.logger.info(
+                                f"Task to update data for KPI definition:  {self.kpi_id}  " \
+                                f"produced no records,  Automatically advancing to avoid kpi getting stuck.")                        
+        
+        aging_advance_history = self.kpi_time_agg_dict.get(self.time_agg).get("AGING_ADVANCE_HISTORY", list())
+        aging_advance_history.append(dict(ADVANCE_UPDATED_TIME=datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+                                    NEW_LAST_RUN_UTC=new_last_run_utc.strftime("%Y-%m-%d %H:%M:%S")))
+        if len(aging_advance_history) > 10:
+            aging_advance_history.pop(0)
+
+        self.time_agg_update_template["time_agg_details_to_update"] = dict(
+            T_LAST_RUN_UTC=new_last_run_utc.strftime("%Y-%m-%d %H:%M:%S"),
+            LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+            FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+            FETCHED_ROWS = f"{self.__results_instance.rows_fetched}", 
+            INSERT_DURATION=f"NO INSERTION - Last Run UTC Advanced",
+            INSERTED_ROWS = "0",
+            AGING_ADVANCE_HISTORY=aging_advance_history)
+        kpi_def_put_dict = dict(kpi_id=self.kpi_id,
+                                kpi_time_agg_json=json.dumps(
+                                    self.time_agg_update_template))
+        update_resp_tuple = self._adp_rest_api.update_kpi(
+            update_payload=kpi_def_put_dict)
+            
+        email_subject = f"Critical | KPI ID:{self.kpi_id} | Time Agg: {self.time_agg}" \
+                        f" has hit auto-advance conditions."
+        to_address = self.list_o_cc_addrs
+        to_address.extend(self.kpi_def.get("runerr_alert_email_addr").split(","))
+        email_body = f"KPI Name: {self.kpi_def.get('kpi_name')} appears to be stuck. Since auto advance is enabled for " \
+                     f" this kpi, the last_run_utc has been advanced to {new_last_run_utc}. \n\n  " \
+                     f"Additional information:\n" \
+                     f"\tCurrent LAST_RUN_UTC: {self.kpi_time_agg_dict.get(self.time_agg).get('T_LAST_RUN_UTC')}\n" \
+                     f"\tT_DAYSTOPULL: {self.days_to_pull}\n" \
+                     f"\tKPI Groups having the oldest date: " \
+                     f"\tKPI Data Generation End Date (calculated: LAST_RUN_UTC + T_DAYSTOPULL): " \
+                     f"{datetime.strptime(self.kpi_time_agg_dict.get(self.time_agg).get('T_LAST_RUN_UTC'), '%Y-%m-%d %H:%M:%S') + timedelta(days=self.days_to_pull)}\n\n" \
+                     f"\tPopulated SQL Query Template that generated this email:\n{self.sql_statement}\n\n" \
+                     f"\tMost recent {len(aging_advance_history)} automatic advances: \n {json.dumps(aging_advance_history, indent=1)}\n"
+        #Common.create_email(email_subject, to_addrs=to_address, body_content=email_body)
+
+
+        if not update_resp_tuple.return_code:
+            adp_pipeline_app.logger.info(f"Error updating kpi {self.kpi_id} using kpi_def_put_dict: {json.dumps(kpi_def_put_dict, indent=1)}")
+            raise InternalServerError
+        return True
+                   
