@@ -1,0 +1,57 @@
+kind: DeploymentConfig
+metadata:
+  name: ${APP_NAME}
+spec:
+  template:
+    spec:
+      containers:
+        - name: ${APP_NAME}
+          env:
+          - name: PYTHONUNBUFFERED
+            value: "1"
+          - name: app_env
+            value: ${APP_ENV}
+          - name: db_host
+            value: ${DB_HOST}
+          - name: db_port
+            value: ${DB_PORT}
+          - name: db_name
+            value: ${DB_NAME}
+          - name: adp_api_url
+            value: ${ADP_API_URL}
+          - name: adp_platform_config_file
+            value: ${ADP_PLATFORM_CONFIG_FILE}
+          - name: KEYTAB_FILE
+            value: ${KEYTAB_FILE}
+          - name: KEYTAB_PRINCIPLE
+            value: ${KEYTAB_PRINCIPLE}
+          - name: KRB5_CONFIG
+            value: ${KRB5_CONFIG}
+          - name: USER
+            value: ${USER}
+          envFrom:
+            - secretRef:
+                name: adp-pipeline-secrets
+          volumeMounts:
+          - mountPath: /opt/adp_pipeline_config_files
+            name: ${APP_NAME}-config-files
+            readOnly: true
+          - mountPath: /mnt
+            name: keytab-secret
+          - mountPath: /mnt/krb
+            name: krb5-config
+          - mountPath: /mnt/certs
+            name: cert-secret
+      volumes:
+      - configMap:
+          name: adp-pipeline-config
+        name: ${APP_NAME}-config-files
+      - configMap:
+          name: krb5-config
+        name: krb5-config
+      - name: cert-secret
+        secret:
+          secretName: hadoop-certs
+      - name: keytab-secret
+        secret:
+           secretName: keytab-secret
