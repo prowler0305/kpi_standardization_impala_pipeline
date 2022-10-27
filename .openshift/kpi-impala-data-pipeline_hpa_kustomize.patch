@@ -23,7 +23,7 @@
     required: false 
     
 - op: add
-  path: /objects/0/spec/-
+  path: /objects/0/spec/
   value:
     metrics:
     - type: Resource
@@ -31,4 +31,4 @@
         name: memory
         target:
           type: Utilization
-          averageUtilization: {$AVG_MEM_UTILIZATION}
+          averageUtilization: {{$AVG_MEM_UTILIZATION}}
