@@ -31,4 +31,4 @@
         name: memory
         target:
           type: Utilization
-          averageUtilization: {{$AVG_MEM_UTILIZATION}}
+          averageUtilization: {$AVG_MEM_UTILIZATION}
