@@ -24,11 +24,10 @@
     
 - op: add
   path: /objects/0/spec/
-  value:
     metrics:
     - type: Resource
       resource:
         name: memory
         target:
           type: Utilization
-          averageUtilization: {$AVG_MEM_UTILIZATION}
+          averageUtilization: ${AVG_MEM_UTILIZATION}
