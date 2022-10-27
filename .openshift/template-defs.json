@@ -19,12 +19,12 @@
                 "KPI_LOGGING_LEVEL": "INFO",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
-                "ROUTE_TIMEOUT": "240s",
+                "ROUTE_TIMEOUT": "45s",
                 "RESULTS_POOL_TIMEOUT":"30",
-                "RESULTS_POOL_SIZE":"30",
-                "RESULTS_POOL_RECYCLE":"1800",
-                "RESULTS_MAX_OVERFLOW":"30",
-                "MIN_REPLICAS":"1",
+                "RESULTS_POOL_SIZE":"50",
+                "RESULTS_POOL_RECYCLE":"900",
+                "RESULTS_MAX_OVERFLOW":"50",
+                "MIN_REPLICAS":"2",
                 "MAX_REPLICAS":"4",
                 "AVG_MEM_UTILIZATION":"50"
             },
@@ -35,8 +35,7 @@
                     "KPI_LOGGING_LEVEL": "INFO",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "240s",
-                    "REPLICAS": "1"
+                    "ROUTE_TIMEOUT": "30s"
                 }
             },
             "prod": {
@@ -77,29 +76,9 @@
             "patchFile": "kpi-impala-data-pipeline_hpa_kustomize.patch",
             "templateName": "hpa-template",
             "params": {
-                "MIN_REPLICAS":"1",
+                "MIN_REPLICAS":"2",
                 "MAX_REPLICAS":"4",
                 "AVG_MEM_UTILIZATION":"50"
-            },
-            "dev": {
-                "params": {
-                }
-            },
-            "prod": {
-                "params": {
-                }
-            },
-            "qa": {
-                "params": {
-                }
-            },
-            "uat": {
-                "params": {
-                }
-            },
-            "stg": {
-                "params": {
-                }
             }
         }        
     ]
