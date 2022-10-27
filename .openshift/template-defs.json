@@ -74,7 +74,7 @@
             }
         },
         {
-            "patchFile": "kpi-impala-pipeline_hpa_kustomize.patch",
+            "patchFile": "kpi-impala-data-pipeline_hpa_kustomize.patch",
             "templateName": "hpa-template",
             "params": {
                 "MIN_REPLICAS":"1",
