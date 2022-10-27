@@ -72,6 +72,35 @@
                     "ROUTE_HOST": "kpi-impala-pipeline-stg.apps.engocp-np.uscc.com"
                 }
             }
-        }
+        },
+        {
+            "patchFile": "kpi-impala-pipeline_hpa_kustomize.patch",
+            "templateName": "hpa-template",
+            "params": {
+                "MIN_REPLICAS":"1",
+                "MAX_REPLICAS":"4",
+                "AVG_MEM_UTILIZATION":"50"
+            },
+            "dev": {
+                "params": {
+                }
+            },
+            "prod": {
+                "params": {
+                }
+            },
+            "qa": {
+                "params": {
+                }
+            },
+            "uat": {
+                "params": {
+                }
+            },
+            "stg": {
+                "params": {
+                }
+            }
+        }        
     ]
 }
