@@ -21,7 +21,10 @@
     displayName: AVG_MEM_UTILIZATION
     name: AVG_MEM_UTILIZATION
     required: false 
-    
+- op: add
+  path: /objects/0/spec/
+  metrics:
+  
 - op: add
   path: /objects/0/spec/metrics/
   value:
