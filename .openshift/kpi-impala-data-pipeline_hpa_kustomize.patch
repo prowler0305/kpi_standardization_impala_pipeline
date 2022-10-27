@@ -1,0 +1,34 @@
+- op: add
+  path: /parameters/-
+  value:
+    description: Minimum number of replicas for horizontal pod autoscaler
+    displayName: MIN_REPLICAS
+    name: MIN_REPLICAS
+    required: false 
+
+- op: add
+  path: /parameters/-
+  value:
+    description: Maximum number of replicas for horizontal pod autoscaler
+    displayName: MAX_REPLICAS
+    name: MAX_REPLICAS
+    required: false 
+
+- op: add
+  path: /parameters/-
+  value:
+    description: Memory utilization limit for triggering HPA 
+    displayName: AVG_MEM_UTILIZATION
+    name: AVG_MEM_UTILIZATION
+    required: false 
+    
+- op: add
+  path: /objects/0/spec/-
+  value:
+    metrics:
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {$AVG_MEM_UTILIZATION}
