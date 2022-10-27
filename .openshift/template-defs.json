@@ -1,13 +1,13 @@
 {
     "templates": [
         {
-            "patchFile": "adp-oracle-pipeline_kustomize.patch",
+            "patchFile": "kpi-impala-pipeline_kustomize.patch",
             "params": {
                 "CPU_LIMIT": "1000m",
                 "CPU_REQ": "300m",
-                "MEM_LIMIT": "5500Mi",
-                "MEM_REQ": "4Gi",
-                "REPLICAS": "8",
+                "MEM_LIMIT": "8Gi",
+                "MEM_REQ": "5.5Gi",
+                "REPLICAS": "1",
                 "ORGANIZATION": "Security Applications Analytics Automation",
                 "PYTHONUNBUFFERED": "1",
                 "APP_ENV": "config.QaConfig",
@@ -23,7 +23,10 @@
                 "RESULTS_POOL_TIMEOUT":"30",
                 "RESULTS_POOL_SIZE":"30",
                 "RESULTS_POOL_RECYCLE":"1800",
-                "RESULTS_MAX_OVERFLOW":"30"
+                "RESULTS_MAX_OVERFLOW":"30",
+                "MIN_REPLICAS":"1",
+                "MAX_REPLICAS":"4",
+                "AVG_MEM_UTILIZATION":"50"
             },
             "dev": {
                 "params": {
