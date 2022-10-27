@@ -217,8 +217,4 @@
     displayName: USER
     name: USER
     required: true
-
-- op: add
-  path: /objects/2/metadata/annotations
-  value:
-    haproxy.router.openshift.io/timeout:  ${ROUTE_TIMEOUT}    
+  
