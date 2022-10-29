@@ -26,8 +26,9 @@
   metrics:
   
 - op: add
-  path: /objects/0/spec/metrics/
+  path: /objects/0/spec/
   value:
+  metrics:
   - type: Resource
     resource:
       name: memory
