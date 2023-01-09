@@ -29,7 +29,7 @@ class Partition(object):
     }
 
     def __init__(self, sqlalchemy_db_instance: SQLAlchemy, time_agg: str, starting_date_time: datetime,
-                 num_of_days: Union[str, float, int]):
+                 num_of_days: Union[str, float, int], log_entry_key: str):
         """
 
         :param sqlalchemy_db_instance:
@@ -39,6 +39,7 @@ class Partition(object):
         """
         self.starting_date_time = starting_date_time
         self.time_agg = time_agg.lower()
+        self._log_entry_key = log_entry_key
         # INFO: Add to ensure range inclusion of stopping number
         self.num_of_partitions = self.calculate_num_partitions(
             num_of_days) if num_of_days is not None else self.calculate_num_partitions(
@@ -49,6 +50,11 @@ class Partition(object):
         # This should instead force caller to pass full parent table name later.
         self.parent_table_name = f"kpi_results_{self.time_agg}"
         self.max_partition_date = datetime.utcnow()+relativedelta(months=+1)
+    
+    @property
+    def log_entry_key(self) -> Union[None,str]:
+        return self._log_entry_key
+        
 
     def create_sub_part_tble_name(self, date_time):
         """
@@ -105,7 +111,7 @@ class Partition(object):
         to_date = sub_part_date + self.add_to_date
         to_date_string = to_date.strftime('%Y-%m-%d %H:%M:%S')
         ddl = f"CREATE TABLE {self.sub_part_tbl_name} PARTITION OF {self.parent_table_name} FOR VALUES FROM('{from_date_string}') TO('{to_date_string}')"
-        adp_pipeline_app.logger.info(f"Create DDL statement: {ddl}")
+        adp_pipeline_app.logger.info(f"{self.log_entry_key} Create DDL statement: {ddl}")
         con = psycopg2.connect(adp_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"),
                                options=f"-c statement_timeout={adp_pipeline_app.config.get('PARTITION_TIMEOUT_MS')}")
         try:
@@ -113,7 +119,7 @@ class Partition(object):
             cursor.execute(ddl)
             con.commit()
         except InvalidObjectDefinition or ProgrammingError or OperationalError:
-            adp_pipeline_app.logger.exception(f"Partition could not be created for {self.sub_part_tbl_name} with DDL: {ddl}")
+            adp_pipeline_app.logger.exception(f"{self.log_entry_key} Partition could not be created for {self.sub_part_tbl_name} with DDL: {ddl}")
             con.rollback()
             con.close()
             return False

@@ -5,19 +5,24 @@ from datetime import datetime
 from flask import current_app as adp_pipeline_app
 from sqlalchemy.engine import MappingResult
 from sqlalchemy.exc import IntegrityError, DBAPIError, DatabaseError, OperationalError
-
+from typing import Union
 from adp_pipeline import db
 from adp_pipeline.exceptions import WriteAttributeError
 
 
 class Results(object):
-    def __init__(self, results_tuple: namedtuple, time_agg: str):
+    def __init__(self, results_tuple: namedtuple, time_agg: str, log_entry_key: str):
         self._results_tuple = results_tuple
         self._original_results = results_tuple.results_obj
         self._rows_fetched = results_tuple.num_rows
         self.time_agg = time_agg
         self._inserted_tuple = None
+        self._log_entry_key = log_entry_key
 
+    @property
+    def log_entry_key(self)  -> Union[None, str]:
+        return self._log_entry_key
+        
     @property
     def results_tuple(self):
         return self._results_tuple
@@ -74,6 +79,8 @@ class Results(object):
             #  lookup in the max_date_results_dict the max_date time to compare against that rows
             #  date_time_utc. OF which the results_fetched.date_time_utc <= max_results_dict.max_date and if
             #  and if so then pop() it off the list.
+            # 
+            # INFO:  2022-11-17  Modify to check all primary keys and only pop complete matches to avoid integrity errors
             #
             # INFO:  In the end the list(results_fetched) should be only those rows that need to be
             #  written to the KpiResults table.
@@ -108,6 +115,11 @@ class Results(object):
         KpiResultsTblClass = getattr(kpi_results_module,
                                      f"KpiResults{self.time_agg[:1].upper() + self.time_agg[1:].lower()}")
         start_insert_time = datetime.utcnow()
+        try:
+            db.engine.execute("select 1") #INFO - If destination data source changes to oracle this will need to be select 1 from dual
+        except DBAPIError as excp:
+            if excp.connection_invalidated:
+                adp_pipeline_app.logger.debug(f"{self.log_entry_key} error connecting to db. connection invalidated - next call should work")
         try:
             db.engine.execute(KpiResultsTblClass.__table__.insert(), self._original_results)
             db.session.commit()

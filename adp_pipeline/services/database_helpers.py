@@ -6,7 +6,7 @@ from typing import Union
 
 from flask import current_app as adp_pipeline_app
 from sqlalchemy import create_engine, func, and_
-from sqlalchemy.exc import OperationalError, DatabaseError
+from sqlalchemy.exc import OperationalError, DatabaseError,StatementError
 from sqlalchemy.orm import scoped_session, sessionmaker, Query
 
 from adp_pipeline import db
@@ -73,5 +73,8 @@ class DatabaseHelper(object):
         try:
             return query_obj.all()
         except (OperationalError, DatabaseError) as qe:
-            adp_pipeline_app.logger.exception("Execution of query encountered the below exception.")
+            adp_pipeline_app.logger.error(f"Execution of query encountered the below exception. {str(qe)}")
+            return None
+        except StatementError as qe:
+            adp_pipeline_app.logger.error(f"{self.log_entry_key} \t\tStatement Error - Params->{qe.params} \n \t\tStatement: {qe.statement}")
             return None
