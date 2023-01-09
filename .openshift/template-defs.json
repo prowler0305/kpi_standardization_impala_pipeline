@@ -31,6 +31,7 @@
                     "DB_NAME": "adp_platform_dev",
                     "ADP_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
                     "KPI_LOGGING_LEVEL": "DEBUG",
+                    "REPLICAS": "8",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
                     "ROUTE_TIMEOUT": "150s"
