@@ -12,5 +12,6 @@ def shutdown_session(exception=None):
     :return:
     """
     if db_helper.SCOPED_SESSION is not None:
+        adp_pipeline_app.logger.warning("Scoped Sessions intentionally removed")
         db_helper.SCOPED_SESSION.remove()
         db_helper.SCOPED_SESSION = None
