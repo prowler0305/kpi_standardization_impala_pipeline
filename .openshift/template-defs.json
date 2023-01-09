@@ -5,9 +5,9 @@
             "params": {
                 "CPU_LIMIT": "1000m",
                 "CPU_REQ": "300m",
-                "MEM_LIMIT": "8Gi",
-                "MEM_REQ": "5.5Gi",
-                "REPLICAS": "1",
+                "MEM_LIMIT": "5Gi",
+                "MEM_REQ": "2Gi",
+                "REPLICAS": "8",
                 "ORGANIZATION": "Security Applications Analytics Automation",
                 "PYTHONUNBUFFERED": "1",
                 "APP_ENV": "config.QaConfig",
@@ -19,23 +19,20 @@
                 "KPI_LOGGING_LEVEL": "INFO",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
-                "ROUTE_TIMEOUT": "45s",
+                "ROUTE_TIMEOUT": "180s",
                 "RESULTS_POOL_TIMEOUT":"30",
-                "RESULTS_POOL_SIZE":"50",
-                "RESULTS_POOL_RECYCLE":"900",
-                "RESULTS_MAX_OVERFLOW":"50",
-                "MIN_REPLICAS":"2",
-                "MAX_REPLICAS":"4",
-                "AVG_MEM_UTILIZATION":"50"
+                "RESULTS_POOL_SIZE":"30",
+                "RESULTS_POOL_RECYCLE":"1800",
+                "RESULTS_MAX_OVERFLOW":"30"
             },
             "dev": {
                 "params": {
                     "DB_NAME": "adp_platform_dev",
                     "ADP_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
-                    "KPI_LOGGING_LEVEL": "INFO",
+                    "KPI_LOGGING_LEVEL": "DEBUG",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "30s"
+                    "ROUTE_TIMEOUT": "150s"
                 }
             },
             "prod": {
