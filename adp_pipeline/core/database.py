@@ -208,15 +208,15 @@ class Database(object):
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
             except StatementError as qe:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error - Params->{qe.params} \n Statement: {qe.statement}")
-                return source_data_tuple(results_obj=qe,num_row=None,fetch_duration=None,retrieve_success=False) 
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False) 
             except Exception as qe:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error ocurred retrieving source data.\n{str(qe)}")
-                return source_data_tuple(results_obj=qe,num_row=None,fetch_duration=None,retrieve_success=False)  
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)  
         try:
             results_fetched = result.mappings().all()
         except Exception as qe:
             adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error ocurred fetching source data.\n{str(qe)}")
-            return source_data_tuple(results_obj=qe,num_row=None,fetch_duration=None,retrieve_success=False)
+            return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
         return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched), fetch_duration=fetch_duration,retrieve_success=True)
 
     @staticmethod
