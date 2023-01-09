@@ -3,6 +3,8 @@
   value:
   - name: PYTHONUNBUFFERED
     value: '1'
+  - name: LD_PRELOAD
+    value: '/usr/lib64/libtcmalloc_minimal.so.4'
   - name: app_env
     value: ${APP_ENV}
   - name: db_host
@@ -37,12 +39,6 @@
     value: ${RESULTS_POOL_SIZE}
   - name: results_max_overflow
     value: ${RESULTS_MAX_OVERFLOW}
-  - name: min_replicas
-    value: ${MIN_REPLICAS}
-  - name: max_replicas
-    value: ${MAX_REPLICAS}
-  - name: avg_mem_utilization
-    value: ${AVG_MEM_UTILIZATION}
    
 
 
@@ -184,31 +180,7 @@
     description: Logging Level
     displayName: KPI_LOGGING_LEVEL
     name: KPI_LOGGING_LEVEL
-    required: false
-- op: add
-  path: /parameters/-
-  value:
-    description: Minimum number of replicas for horizontal pod autoscaler
-    displayName: MIN_REPLICAS
-    name: MIN_REPLICAS
     required: false 
-
-- op: add
-  path: /parameters/-
-  value:
-    description: Maximum number of replicas for horizontal pod autoscaler
-    displayName: MAX_REPLICAS
-    name: MAX_REPLICAS
-    required: false 
-
-- op: add
-  path: /parameters/-
-  value:
-    description: Memory utilization limit for triggering HPA 
-    displayName: AVG_MEM_UTILIZATION
-    name: AVG_MEM_UTILIZATION
-    required: false 
-    
 - op: add
   path: /parameters/-
   value:
@@ -217,4 +189,8 @@
     displayName: USER
     name: USER
     required: true
-  
+
+- op: add
+  path: /objects/2/metadata/annotations
+  value:
+    haproxy.router.openshift.io/timeout:  ${ROUTE_TIMEOUT}    
