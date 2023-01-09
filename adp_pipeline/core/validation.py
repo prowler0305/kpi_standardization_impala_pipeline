@@ -1,6 +1,6 @@
 import json
 from datetime import datetime, timedelta
-
+from typing import Union
 from flask import current_app as adp_pipeline_app
 from adp_pipeline.common import Common
 from adp_pipeline.exceptions import WriteAttributeError
@@ -12,10 +12,15 @@ class Validation(object):
     results.
     """
 
-    def __init__(self, definition_pointer):
+    def __init__(self, definition_pointer,log_entry_key: str):
         self.__def_inst = definition_pointer
         self._time_agg_thresholds = {"1M": 4, "5M": 4, "QH": 4, "HR": 4, "DY": 4, "WK": 12, "IW": 12, "MO": 40,
                                     "YR": 380}
+        self._log_entry_key = log_entry_key
+    
+    @property
+    def log_entry_key(self) -> Union[None, str]:
+        return self._log_entry_key
 
     @property
     def definition_instance(self):
@@ -56,7 +61,8 @@ class Validation(object):
 
             if (self.__def_inst.days_to_pull - 1) <= delta.days <= self.__def_inst.days_to_pull:
                 # INFO: Less than a day before it gets stuck so let's warn as such.
-                email_subject = f"Critical | KPI ID:{self.__def_inst.kpi_id} | " \
+                adp_pipeline_app.logger.debug(f"{self.log_entry_key} 1 day notification requirements met")
+                email_subject = f"Critical | KPI ID:{self.__def_inst.kpi_def.get('kpi_id')} | " \
                                 f"Time Agg: {self.__def_inst.time_agg} has less than one 1 day before no " \
                                 f"new data generation."
                 to_address = self.__def_inst.kpi_def.get("runerr_alert_email_addr").split(",")
@@ -80,7 +86,8 @@ class Validation(object):
                 threshold = self.__def_inst.kpi_time_agg_dict.get(self.__def_inst.time_agg).get(
                     'THRESHOLD_OVERRIDE', self.time_agg_thresholds.get(self.__def_inst.time_agg))
                 if delta.days >= threshold:
-                    email_subject = f"Warning | KPI ID:{self.__def_inst.kpi_id} | Time Agg: {self.__def_inst.time_agg} may be stuck."
+                    adp_pipeline_app.logger.debug(f"{self.log_entry_key} Disable Time Aggregation requirements met")
+                    email_subject = f"Warning | KPI ID:{self.__def_inst.kpi_def.get('kpi_id')} | Time Agg: {self.__def_inst.time_agg} may be stuck."
                     to_address = self.__def_inst.kpi_def.get("runerr_alert_email_addr").split(",")
                     email_body = f"KPI Name: {self.__def_inst.kpi_def.get('kpi_name')} has crossed its update threshold and may be " \
                                  f"stuck. Recommend investigation to ensure that it does not reach point of disablement.\n\n" \

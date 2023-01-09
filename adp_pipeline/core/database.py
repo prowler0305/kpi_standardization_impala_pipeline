@@ -1,5 +1,6 @@
 import ast
 import os
+import re
 from collections import namedtuple
 from datetime import datetime
 from typing import Union, NoReturn
@@ -7,7 +8,7 @@ import traceback
 
 from flask import current_app as adp_pipeline_app
 from sqlalchemy import func, and_, text
-from sqlalchemy.exc import OperationalError, DatabaseError, DBAPIError
+from sqlalchemy.exc import OperationalError, DatabaseError, DBAPIError, StatementError, TimeoutError
 from sqlalchemy.orm import Query
 
 from adp_pipeline import db
@@ -22,12 +23,17 @@ class Database(object):
     """
     Encapsulates method and attributes needed for Database interaction with processing a KPI ID.
     """
-    def __init__(self):
+    def __init__(self,log_entry_key: str):
         self._connection_string = None
         self._sql_obj = None
         self.__partition_instance = None
         self._request_pool = None
+        self._log_entry_key = log_entry_key
 
+    @property
+    def log_entry_key(self) -> Union[None,str]:
+        return self._log_entry_key
+    
     @property
     def partition_instance(self) -> Union[None, Partition]:
         return self.__partition_instance
@@ -48,7 +54,7 @@ class Database(object):
         :return:
         """
         self.__partition_instance = Partition(sqlalchemy_db_instance=db, time_agg=time_agg,
-                                              starting_date_time=starting_date_time, num_of_days=num_of_days)
+                                              starting_date_time=starting_date_time, num_of_days=num_of_days, log_entry_key = self.log_entry_key)
 
     @property
     def connection_string(self) -> Union[None, str]:
@@ -144,7 +150,7 @@ class Database(object):
                 try:
                     sql_template = sql_template.replace(sql_key, data_param_val)
                 except TypeError as te:
-                    adp_pipeline_app.logger.exception(f"sql_key: {sql_key} | data_param_val: {data_param_val}")
+                    adp_pipeline_app.logger.error(f"sql_key: {sql_key} | data_param_val: {data_param_val}")
                     rc = False
                     not_found_list.append(sql_key)
             else:
@@ -167,7 +173,7 @@ class Database(object):
                     -(Number of results): number of rows returned (i.e. len())
                     -(fetch_duration): Time in total_seconds() it took to execute the SQL statement
         """
-        source_data_tuple = namedtuple("SourceDataRetrieval", ["results_obj", "num_rows", "fetch_duration"])
+        source_data_tuple = namedtuple("SourceDataRetrieval", ["results_obj", "num_rows", "fetch_duration","retrieve_success"])
         if connection_type_params_dict is not None:
             source_db_session = DatabaseHelper.get_db_session(connection_string=self.connection_string,
                                                               connection_args=connection_type_params_dict.get("connect_args"))
@@ -188,14 +194,30 @@ class Database(object):
                     result = db_session.execute(q)
                     
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
-            except (OperationalError, DatabaseError, DBAPIError) as qe:
-                adp_pipeline_app.logger.exception(f"Error occurred retrieving source data. See details below\n"
-                                                 f"Error Object: {qe}\n"
-                                                 f"{traceback.print_exc()}")
-                raise RetrieveSourceDataError
-
-        results_fetched = result.mappings().all()
-        return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched), fetch_duration=fetch_duration)
+            except (OperationalError, DatabaseError, DBAPIError, TimeoutError) as qe:
+                if 'Failed to open HDFS file' in str(qe):
+                    strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
+                    tableName = re.search(strPattern,str(qe)).groups(1)[0]
+                    adp_pipeline_app.logger.error(f"{self.log_entry_key} I/O Error in table{tableName} Attempting invalidate metadata")
+                    try:
+                        db_session.execute(f"invalidate metadata {tableName}")
+                    except (OperationalError, DatabaseError, DBAPIError) as err:
+                        pass
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} Error occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except StatementError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error - Params->{qe.params} \n Statement: {qe.statement}")
+                return source_data_tuple(results_obj=qe,num_row=None,fetch_duration=None,retrieve_success=False) 
+            except Exception as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error ocurred retrieving source data.\n{str(qe)}")
+                return source_data_tuple(results_obj=qe,num_row=None,fetch_duration=None,retrieve_success=False)  
+        try:
+            results_fetched = result.mappings().all()
+        except Exception as qe:
+            adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error ocurred fetching source data.\n{str(qe)}")
+            return source_data_tuple(results_obj=qe,num_row=None,fetch_duration=None,retrieve_success=False)
+        return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched), fetch_duration=fetch_duration,retrieve_success=True)
 
     @staticmethod
     def kpi_group_lower_limit_query(kpi_def_time_agg: str, kpi_def_id: int, kpi_def_time_agg_dict: dict) -> Query:
