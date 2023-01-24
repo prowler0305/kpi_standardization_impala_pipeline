@@ -303,12 +303,11 @@ class Definition(object):
             else:
                 retrieved_results = self.__database_instance.retrieve_data()
             if  not retrieved_results.retrieve_success:
-                adp_pipeline_app.logger.debug(f"{self.log_entry_key}  Retrieve Failed")                                      
+                adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception: {retrieved_results.results_obj}")                                      
                 email_subj = f"Critical Error: Oracle KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
                 to_address = adp_config_dict.get("adp_platform_maintainers")
-                body_content = f"Exception occurred while retrieving source data for {self.log_entry_key}\n\n" \
+                body_content = f"Exception: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
                            f"Exception content:  {retrieved_results.results_obj} \n" \
-                           f"Traceback content:  {traceback.print_exc()}\n" \
                            f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n" \
                            f"Attributes for retrieved_results.results_obj: {dir(retrieved_results.results_obj)}\n"
                 if not "retrying" in (str(retrieved_results.results_obj)):
@@ -332,8 +331,8 @@ class Definition(object):
                                               )
             email_subj = f"Critical Error: Oracle KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
             to_address = adp_config_dict.get("adp_platform_maintainers")
-            body_content = f"Exception {excp} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
-                           f"{traceback.print_exc()}\n\n" \
+            body_content = f"Exception {type(excp).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
+                           f"\nTraceback: {traceback.print_exc()}\r\n" \
                            f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"             
             Common.create_email(email_subj, to_address, body_content)
             return False
