@@ -194,7 +194,7 @@ class Database(object):
                     result = db_session.execute(q)
                     
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
-            except (OperationalError, DatabaseError, DBAPIError, TimeoutError) as qe:
+            except OperationalError as qe:
                 if 'Failed to open HDFS file' in str(qe):
                     strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
                     tableName = re.search(strPattern,str(qe)).groups(1)[0]
@@ -206,6 +206,18 @@ class Database(object):
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Error occurred retrieving source data.\n")
                 #raise RetrieveSourceDataError
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except DatabaseError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} DatabaseError occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except DBAPIError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} DBAPIError occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except TimeoutError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} TimeoutError occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)            
             except StatementError as qe:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error - Params->{qe.params} \n Statement: {qe.statement}")
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False) 
