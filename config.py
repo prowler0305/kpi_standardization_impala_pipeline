@@ -13,6 +13,7 @@ class BaseConfig:
                                                                    os.environ.get('db_host'), os.environ.get('db_port'),
                                                                    os.environ.get('db_name'))
     ADP_REST_API_BASE_URL = os.environ.get("adp_api_url")
+    EMAIL_SERVICE_ENABLED = strtobool(os.environ.get("email_service_enabled", "False"))
     MAIL_SERVER = "Corpmta.uscc.com"
     MAIL_PORT = 25
     MAIL_DEBUG = False

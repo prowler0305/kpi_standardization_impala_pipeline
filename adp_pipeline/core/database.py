@@ -194,7 +194,7 @@ class Database(object):
                     result = db_session.execute(q)
                     
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
-            except (OperationalError, DatabaseError, DBAPIError, TimeoutError) as qe:
+            except OperationalError as qe:
                 if 'Failed to open HDFS file' in str(qe):
                     strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
                     tableName = re.search(strPattern,str(qe)).groups(1)[0]
@@ -202,20 +202,33 @@ class Database(object):
                     try:
                         db_session.execute(f"invalidate metadata {tableName}")
                     except (OperationalError, DatabaseError, DBAPIError) as err:
+                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(qe)} having ExceptionName: {type(qe).__name__} occured invalidating metadata for source data.\n{str(qe)}")
                         pass
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Error occurred retrieving source data.\n")
                 #raise RetrieveSourceDataError
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except DatabaseError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} DatabaseError occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except DBAPIError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} DBAPIError occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+            except TimeoutError as qe:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} TimeoutError occurred retrieving source data.\n")
+                #raise RetrieveSourceDataError
+                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)            
             except StatementError as qe:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error - Params->{qe.params} \n Statement: {qe.statement}")
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False) 
             except Exception as qe:
-                adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error ocurred retrieving source data.\n{str(qe)}")
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error type {type(qe)} having ExceptionName {type(qe).__name__} occured executing query for source data.\n{str(qe)}")
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)  
         try:
             results_fetched = result.mappings().all()
         except Exception as qe:
-            adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error ocurred fetching source data.\n{str(qe)}")
+            adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified db error type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
             return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
         return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched), fetch_duration=fetch_duration,retrieve_success=True)
 

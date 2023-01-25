@@ -37,10 +37,10 @@ class EmailServices(object):
         else:
             msg = Message(subject, recipients=to_address, cc=cc_address)
         msg.body = email_content
-
-        try:
-            adp_pipeline_app.extensions.get("mail").send(msg)
-        except AssertionError as ae:
-            adp_pipeline_app.logger.exception("Error occurred sending email message")
-            return False
+        if adp_pipeline_app.config.get("EMAIL_SERVICE_ENABLED",False):
+            try:
+                adp_pipeline_app.extensions.get("mail").send(msg)
+            except AssertionError as ae:
+                adp_pipeline_app.logger.exception("Error occurred sending email message")
+                return False
         return True

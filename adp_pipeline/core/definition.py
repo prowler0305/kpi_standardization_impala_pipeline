@@ -283,7 +283,7 @@ class Definition(object):
         if self.__database_instance.partition_instance.create_partition():
             return True
         else:
-            email_subj = f"Oracle Data Pipeline was not able to create partition(s)"
+            email_subj = f"Impala Data Pipeline was not able to create partition(s)"
             to_address = adp_config_dict.get("adp_platform_maintainers")
             email_body = f"A partition for KPI Def ID: {self.kpi_def.get('kpi_id')} | KPI Name: {self.kpi_def.get('kpi_name')}"
             Common.create_email(email_subj, to_addrs=to_address, body_content=email_body, cc_addrs=self.list_o_cc_addrs)
@@ -303,14 +303,12 @@ class Definition(object):
             else:
                 retrieved_results = self.__database_instance.retrieve_data()
             if  not retrieved_results.retrieve_success:
-                adp_pipeline_app.logger.debug(f"{self.log_entry_key}  Retrieve Failed")                                      
-                email_subj = f"Critical Error: Oracle KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
+                adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception: {retrieved_results.results_obj}")                                      
+                email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
                 to_address = adp_config_dict.get("adp_platform_maintainers")
-                body_content = f"Exception occurred while retrieving source data for {self.log_entry_key}\n\n" \
+                body_content = f"Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
                            f"Exception content:  {retrieved_results.results_obj} \n" \
-                           f"Traceback content:  {traceback.print_exc()}\n" \
-                           f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n" \
-                           f"Attributes for retrieved_results.results_obj: {dir(retrieved_results.results_obj)}\n"
+                           f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n" 
                 if not "retrying" in (str(retrieved_results.results_obj)):
                     Common.create_email(email_subj, to_address, body_content)
                 return False
@@ -327,14 +325,14 @@ class Definition(object):
                     adp_pipeline_app.logger.debug(f"{self.log_entry_key} - Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                 return False
         except RetrieveSourceDataError as excp:
-            adp_pipeline_app.logger.exception(f"{self.log_entry_key}  Error retrieving source data "
+            adp_pipeline_app.logger.error(f"{self.log_entry_key}  Exception type: {type(excp)} Exception type name: {type(excp).__name__} retrieving source data "
                                               f"encountered a database error {excp}: "
                                               )
-            email_subj = f"Critical Error: Oracle KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
+            email_subj = f"Critical Error: Impala KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
             to_address = adp_config_dict.get("adp_platform_maintainers")
-            body_content = f"Exception {excp} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
-                           f"{traceback.print_exc()}\n\n" \
-                           f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"             
+            body_content = f"Exception type: {type(excp)} Exception type name: {type(excp).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
+                           f"\nTraceback: {traceback.print_exc()}\r\n" \
+                           f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"             
             Common.create_email(email_subj, to_address, body_content)
             return False
 
@@ -362,7 +360,7 @@ class Definition(object):
         if self.max_kpi_group_date_rows_list is None:
             adp_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Problem retrieving max KPI group values from kpi_results table BEFORE table update.")
-            email_subj = f"Critical Error: Oracle KPI Pipeline encountered Internal Database Exception for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
+            email_subj = f"Critical Error: Impala KPI Pipeline encountered Internal Database Exception for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
             to_address = adp_config_dict.get("adp_platform_maintainers")
             body_content = f"Exception occurred during query to retrieve Max Dates by Kpi Group BEFORE inserting the KPI results for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
                            f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"
@@ -508,7 +506,7 @@ class Definition(object):
                 raise InternalServerError
         else:
             adp_pipeline_app.logger.critical(f"{self.log_entry_key}  No max KPI group dates from curated kpi_results for kpi_id={self.kpi_def.get('kpi_id')} ")
-            email_subj = f"Critical Error: Oracle KPI Pipeline encountered Empty set of Max KPI Group Dates for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
+            email_subj = f"Critical Error: Impala KPI Pipeline encountered Empty set of Max KPI Group Dates for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
             to_address = adp_config_dict.get("adp_platform_maintainers")
             body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
                            f"KPI ID: {self.kpi_def.get('kpi_id')} came up empty.\n\n Traceback: {traceback.print_exc()}\n" \
