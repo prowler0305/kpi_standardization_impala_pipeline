@@ -306,7 +306,7 @@ class Definition(object):
                 adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception: {retrieved_results.results_obj}")                                      
                 email_subj = f"Critical Error: Oracle KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
                 to_address = adp_config_dict.get("adp_platform_maintainers")
-                body_content = f"Exception type: {type(excp)} Exception type name: {type(excp).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
+                body_content = f"Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
                            f"Exception content:  {retrieved_results.results_obj} \n" \
                            f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n" 
                 if not "retrying" in (str(retrieved_results.results_obj)):
