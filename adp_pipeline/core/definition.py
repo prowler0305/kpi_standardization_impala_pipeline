@@ -306,10 +306,9 @@ class Definition(object):
                 adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception: {retrieved_results.results_obj}")                                      
                 email_subj = f"Critical Error: Oracle KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
                 to_address = adp_config_dict.get("adp_platform_maintainers")
-                body_content = f"Exception: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
+                body_content = f"Exception type: {type(excp)} Exception type name: {type(excp).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
                            f"Exception content:  {retrieved_results.results_obj} \n" \
-                           f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n" \
-                           f"Attributes for retrieved_results.results_obj: {dir(retrieved_results.results_obj)}\n"
+                           f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n" 
                 if not "retrying" in (str(retrieved_results.results_obj)):
                     Common.create_email(email_subj, to_address, body_content)
                 return False
@@ -326,14 +325,14 @@ class Definition(object):
                     adp_pipeline_app.logger.debug(f"{self.log_entry_key} - Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                 return False
         except RetrieveSourceDataError as excp:
-            adp_pipeline_app.logger.exception(f"{self.log_entry_key}  Error retrieving source data "
+            adp_pipeline_app.logger.error(f"{self.log_entry_key}  Exception type: {type(excp)} Exception type name: {type(excp).__name__} retrieving source data "
                                               f"encountered a database error {excp}: "
                                               )
             email_subj = f"Critical Error: Oracle KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
             to_address = adp_config_dict.get("adp_platform_maintainers")
-            body_content = f"Exception {type(excp).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
+            body_content = f"Exception type: {type(excp)} Exception type name: {type(excp).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
                            f"\nTraceback: {traceback.print_exc()}\r\n" \
-                           f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"             
+                           f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"             
             Common.create_email(email_subj, to_address, body_content)
             return False
 
