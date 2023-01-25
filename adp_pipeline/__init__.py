@@ -12,6 +12,7 @@ from adp_pipeline.models import db
 
 migrate = Migrate()
 adp_config_dict = None
+adp_src_scoped_sessions = None
 
 
 def create_app() -> Manager:
@@ -28,6 +29,7 @@ def create_app() -> Manager:
         adp_pipeline_app.logger.setLevel(logging.DEBUG)
 
     global adp_config_dict
+    global adp_src_scoped_sessions
     with open(adp_pipeline_app.config.get("ADP_PLATFORM_CONFIG_FILE")) as adp_plat_config_fh:
         try:
             adp_config_dict = json.load(adp_plat_config_fh)
