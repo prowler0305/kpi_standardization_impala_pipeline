@@ -72,21 +72,7 @@ class DatabaseHelper(object):
         :param connection_string: Fully qualified connection string
         :return: scoped_session
         """
-        
-        if SCOPED_SESSION is None:
-            if connection_args is None:
-                if os.environ.get("POOL_LOGGING_LEVEL","INFO") == "DEBUG":
-                    db_engine = create_engine(connection_string,echo=False,echo_pool='debug')
-                else:
-                    db_engine = create_engine(connection_string)
-            else:
-                if os.environ.get("app_env") == "config.DevelopmentConfig":
-                    connection_args.pop("ca_cert")
-                if os.environ.get("POOL_LOGGING_LEVEL","INFO") == "DEBUG" :
-                    db_engine = create_engine(connection_string, connect_args=connection_args,echo=False,echo_pool='debug')
-                else:
-                    db_engine = create_engine(connection_string, connect_args=connection_args)
-            SCOPED_SESSION = scoped_session(sessionmaker(bind=db_engine))
+        SCOPED_SESSION = adp_pipeline_app.src_scoped_sessions.get_session(connection_id,connection_string,connection_args)    
         return SCOPED_SESSION()
     @staticmethod
     def run_query(query_obj: Query) -> Union[list, None]:
