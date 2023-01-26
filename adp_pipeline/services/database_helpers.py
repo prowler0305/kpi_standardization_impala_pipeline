@@ -73,8 +73,8 @@ class DatabaseHelper(object):
         :param connection_string: Fully qualified connection string
         :return: scoped_session
         """
-        SCOPED_SESSION = adp_pipeline_app.src_scoped_sessions.get_session(connection_id,connection_string,connection_args)    
-        return SCOPED_SESSION()
+        scoped_session_o = adp_pipeline_app.src_scoped_sessions.get_session(connection_id,connection_string,connection_args)    
+        return scoped_session_o()
     @staticmethod
     def run_query(query_obj: Query) -> Union[list, None]:
         """
