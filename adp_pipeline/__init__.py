@@ -9,6 +9,7 @@ from flask_mail import Mail
 from flask_migrate import Migrate, MigrateCommand
 from flask_script import Manager, Server
 from adp_pipeline.models import db
+from adp_pipeline.services.scoped_sessions import SCOPED_SESSIONS
 
 migrate = Migrate()
 adp_config_dict = None
@@ -29,7 +30,7 @@ def create_app() -> Manager:
         adp_pipeline_app.logger.setLevel(logging.DEBUG)
 
     global adp_config_dict
-    global adp_src_scoped_sessions
+    global src_scoped_sessions
     with open(adp_pipeline_app.config.get("ADP_PLATFORM_CONFIG_FILE")) as adp_plat_config_fh:
         try:
             adp_config_dict = json.load(adp_plat_config_fh)
@@ -38,6 +39,7 @@ def create_app() -> Manager:
                 f"Contents of file {adp_pipeline_app.config.get('ADP_PLATFORM_CONFIG_FILE')} is not valid JSON")
             raise jde
     Mail(adp_pipeline_app)
+    src_scoped_sessions = SCOPED_SESSIONS()
     db.init_app(adp_pipeline_app)
     manager = Manager(adp_pipeline_app)
     migrate.init_app(adp_pipeline_app, db, compare_type=True)
