@@ -12,6 +12,7 @@ from sqlalchemy.exc import OperationalError, DatabaseError, DBAPIError, Statemen
 from sqlalchemy.orm import Query
 
 from adp_pipeline import db
+from adp_pipeline import src_scoped_sessions
 from adp_pipeline.common import Common
 from adp_pipeline.exceptions import WriteAttributeError, RetrieveSourceDataError
 from adp_pipeline.services.database_helpers import DatabaseHelper
