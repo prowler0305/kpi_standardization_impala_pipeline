@@ -247,7 +247,7 @@ class Database(object):
         try:
             results_fetched = result.mappings().all()
         except Exception as qe:
-            adp_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified error type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
+            adp_pipeline_app.logger.error(f"{self.log_entry_key} Uncaughterror type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
             #db_session.remove()
             return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
         #db_session.remove()
