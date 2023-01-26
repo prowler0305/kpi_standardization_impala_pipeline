@@ -8,6 +8,7 @@ from flask import current_app as adp_pipeline_app
 from sqlalchemy.exc import IntegrityError
 
 from adp_pipeline import adp_config_dict
+from adp_pipeline import src_scoped_sessions
 from adp_pipeline.common import Common
 from adp_pipeline.core.database import Database
 from adp_pipeline.core.validation import Validation
@@ -49,9 +50,14 @@ class Definition(object):
         self.__validation_instance = Validation(self,tmp_log_key)
         self._is_impala = None
         self._adp_rest_api = AdpRestApi()
+        self._connection_id = None
         self._parse_kpi_def_resp()
         
-
+        
+    @property
+    def conn_id(self) -> str:
+        return f"{self.kpi_def.get('conn_id')}"
+    
     @property
     def time_agg(self) -> Union[None, str]:
         return self._time_agg
@@ -299,9 +305,9 @@ class Definition(object):
             if self.connection_type.get("driver") == "impala":
                 connect_type_params_dict = Common.get_dict_from_json(self.connection_type,
                                                                      attr_with_json="conn_type_parameters_json")
-                retrieved_results = self.__database_instance.retrieve_data(connection_type_params_dict=connect_type_params_dict,connection_def_dict = self._connection_def_parameters_dict)
+                retrieved_results = self.__database_instance.retrieve_data(self.conn_id,connection_type_params_dict=connect_type_params_dict,connection_def_dict = self._connection_def_parameters_dict)
             else:
-                retrieved_results = self.__database_instance.retrieve_data()
+                retrieved_results = self.__database_instance.retrieve_data(self.conn_id)
             if  not retrieved_results.retrieve_success:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception: {retrieved_results.results_obj}")                                      
                 email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
