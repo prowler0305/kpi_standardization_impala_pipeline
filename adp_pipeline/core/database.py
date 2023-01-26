@@ -236,7 +236,9 @@ class Database(object):
                 #db_session.remove()
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)            
             except StatementError as qe:
-                adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error - Params->{qe.params} \n Statement: {qe.statement}")
+                #adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error - Params->{qe.params} \n Statement: {qe.statement}")
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error ")
+                
                 #db_session.remove()
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False) 
             except Exception as qe:
