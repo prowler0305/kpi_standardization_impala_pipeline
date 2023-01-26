@@ -13,7 +13,7 @@ from adp_pipeline.services.scoped_sessions import SCOPED_SESSIONS
 
 migrate = Migrate()
 adp_config_dict = None
-adp_src_scoped_sessions = None
+src_scoped_sessions = None
 
 
 def create_app() -> Manager:
