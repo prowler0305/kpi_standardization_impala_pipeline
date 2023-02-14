@@ -5,8 +5,8 @@
             "params": {
                 "CPU_LIMIT": "1000m",
                 "CPU_REQ": "300m",
-                "MEM_LIMIT": "5Gi",
-                "MEM_REQ": "2Gi",
+                "MEM_LIMIT": "4100Mi",
+                "MEM_REQ": "2000Mi",
                 "REPLICAS": "1",
                 "ORGANIZATION": "Security Applications Analytics Automation",
                 "PYTHONUNBUFFERED": "1",
@@ -31,7 +31,7 @@
                     "DB_NAME": "adp_platform_dev",
                     "ADP_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
                     "KPI_LOGGING_LEVEL": "DEBUG",
-                    "REPLICAS": "8",
+                    "REPLICAS": "9",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
                     "ROUTE_TIMEOUT": "90s"
