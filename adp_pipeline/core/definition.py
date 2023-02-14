@@ -210,7 +210,7 @@ class Definition(object):
             if not self.connection_def.get("connection_parameters_json") is None:
                 self._connection_def_parameters_dict = Common.get_dict_from_json(self.connection_def,attr_with_json="connection_parameters_json")
         except InvalidJsonFormat as ijf:
-            adp_pipeline_app.logger.exception(
+            adp_pipeline_app.logger.error(
                 f"{self.log_entry_key} Invalid JSON Format for {ijf.error_data}.")
 
             email_subject = f"Invalid JSON Format for {ijf.error_data} in KPI ID: {self.kpi_def.get('kpi_id')}"
@@ -477,7 +477,7 @@ class Definition(object):
         """
         if not inserted_results_nt.return_code:
             if isinstance(inserted_results_nt.except_obj, IntegrityError):
-                adp_pipeline_app.logger.exception(f"{self.log_entry_key}  "
+                adp_pipeline_app.logger.error(f"{self.log_entry_key}  "
                     f"Integrity Error occurred inserting curated KPI Results data "
                     f"Name: {self.kpi_def.get('kpi_name')} | using Methodology Type | "
                     f"ID: {self.methodology_type_dict.get('methodology_id')} | Name: {self.methodology_type_dict.get('methodology_name')}")
@@ -488,7 +488,7 @@ class Definition(object):
                 email_body = f"Error code: {inserted_results_nt.except_obj.orig.pgcode}\n" \
                              f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
                              f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
-                             f"Populated SQL Query Template that generated this email:\n{self.build_sql_obj}\n"
+                             f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
                 Common.create_email(email_subj, to_addrs=to_address, body_content=email_body,
                                     cc_addrs=self.list_o_cc_addrs)
                 raise InternalServerError
@@ -502,7 +502,7 @@ class Definition(object):
                     f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
                     f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" 
                                                   
-                adp_pipeline_app.logger.exception(error_msg)
+                adp_pipeline_app.logger.error(error_msg)
                 email_subj = f"Critical Error: Insert Error for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
                 to_address = adp_config_dict.get("adp_platform_maintainers")
                 body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
