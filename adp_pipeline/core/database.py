@@ -176,6 +176,7 @@ class Database(object):
                     -(fetch_duration): Time in total_seconds() it took to execute the SQL statement
         """
         source_data_tuple = namedtuple("SourceDataRetrieval", ["results_obj", "num_rows", "fetch_duration","retrieve_success"])
+        adp_pipeline_app.logger.debug(f"{self.log_entry_key} database.py retrieve_data method started.")
         if connection_type_params_dict is not None:
             source_db_session = DatabaseHelper.get_db_scoped_session(connection_id = connection_id,
                                                                      connection_string=self.connection_string,
@@ -183,7 +184,7 @@ class Database(object):
         else:
             source_db_session = DatabaseHelper.get_db_scoped_session(connection_id = connection_id,
                                                                      connection_string=self.connection_string)
-
+        adp_pipeline_app.logger.debug(f"{self.log_entry_key} database.py source_db_session is available.")
         with source_db_session as db_session:
             try:
                 start_fetch_time = datetime.utcnow()
@@ -198,11 +199,11 @@ class Database(object):
                     result = db_session.execute(q)
                     
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
+                adp_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {fetch_duration} seconds.")
             except OperationalError as qe:
                 invalidate_error_matches = ["Disk I/O error", "No such file or directory"]
                 if 'minimum memory reservation' in repr(qe):
                     adp_pipeline_app.logger.error(f"{self.log_entry_key} Admission Control error for query, will retry next task run.")
-                    #db_session.remove()
                     return source_data_tuple (qe, None , None, False)
                 elif any(match in repr(qe) for match in invalidate_error_matches):
                     strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
@@ -217,6 +218,7 @@ class Database(object):
                         start_fetch_time = datetime.utcnow()
                         result = db_session.execute(q)
                         fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
+                        adp_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {fetch_duration} seconds.")
                     except (OperationalError, DatabaseError, DBAPIError) as err1:
                         adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")
                         return source_data_tuple(results_obj=err1,num_rows=None,fetch_duration=None,retrieve_success=False)
@@ -239,6 +241,8 @@ class Database(object):
         try:
             if 'result' in locals() or 'result' in globals():
                 results_fetched = result.mappings().all()
+                fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
+                adp_pipeline_app.logger.debug(f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
             else:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
                 return source_data_tuple(results_obj = None,num_rows=None,fetch_duration=None,retrieve_success=False)
