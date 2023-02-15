@@ -211,7 +211,7 @@ class Database(object):
                     try:
                         db_session.execute(f"invalidate metadata {table_name}")
                     except (OperationalError,DatabaseError,DBAPIError) as err:
-                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
+                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
                         return source_data_tuple(results_obj=err,num_rows=None,fetch_duration=None,retrieve_success=False)                  
                     try:
                         start_fetch_time = datetime.utcnow()
