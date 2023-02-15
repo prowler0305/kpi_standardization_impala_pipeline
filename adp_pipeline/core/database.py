@@ -205,20 +205,21 @@ class Database(object):
                     #db_session.remove()
                     return source_data_tuple (qe, None , None, False)
                 elif any(match in repr(qe) for match in invalidate_error_matches):
+                    strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
                     tableName = re.search(strPattern,str(qe)).groups(1)[0]
                     adp_pipeline_app.logger.error(f"{self.log_entry_key} I/O Error in table{tableName} Attempting invalidate metadata")
                     try:
                         db_session.execute(f"invalidate metadata {table_name}")
                     except (OperationalError,DatabaseError,DBAPIError) as err:
-                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(qe)} having ExceptionName: {type(qe).__name__} occured invalidating metadata for source data.\n{str(qe)}")
-                        pass                  
+                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
+                        return source_data_tuple(results_obj=err,num_rows=None,fetch_duration=None,retrieve_success=False)                  
                     try:
                         start_fetch_time = datetime.utcnow()
                         result = db_session.execute(q)
                         fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
-                    except (OperationalError, DatabaseError, DBAPIError) as err:
-                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(qe)} having ExceptionName: {type(qe).__name__} occured invalidating metadata for source data.\n{str(qe)}")
-                        return source_data_tuple(results_obj=err,num_rows=None,fetch_duration=None,retrieve_success=False)
+                    except (OperationalError, DatabaseError, DBAPIError) as err1:
+                        adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")
+                        return source_data_tuple(results_obj=err1,num_rows=None,fetch_duration=None,retrieve_success=False)
             except DatabaseError as qe:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} DatabaseError occurred retrieving source data.\n")
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
@@ -236,7 +237,11 @@ class Database(object):
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} db_session attributes: {dir(db_session)}") 
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)  
         try:
-            results_fetched = result.mappings().all()
+            if 'result' in locals() or 'result' in globals():
+                results_fetched = result.mappings().all()
+            else:
+                adp_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
+                return source_data_tuple(results_obj = None,num_rows=None,fetch_duration=None,retrieve_success=False)
         except DatabaseError as qe:
             adp_pipeline_app.logger.error(f"{self.log_entry_key} DatabaseError occurred fetching source data.")
             return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
