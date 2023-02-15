@@ -47,11 +47,13 @@
             "templateName": "dc-svc-route-template",
             "qa": {
                 "params": {
-                    "DB_NAME": "kpi_platform_qa",
+                    "DB_NAME": "adp_platform_dev",
                     "ADP_API_URL": "https://kpi-api-qa.apps.engocp-np.uscc.com/api/v1",
+                    "REPLICAS": "9",
                     "KPI_LOGGING_LEVEL": "INFO",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
-                    "ROUTE_HOST": "kpi-impala-pipeline-qa.apps.engocp-np.uscc.com"
+                    "ROUTE_HOST": "kpi-impala-pipeline-qa.apps.engocp-np.uscc.com",
+                    "ROUTE_TIMEOUT": "90s"
                 }
             },
             "uat": {
