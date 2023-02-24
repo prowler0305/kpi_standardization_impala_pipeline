@@ -4,11 +4,13 @@ from flask import current_app as adp_pipeline_app
 from adp_pipeline.exceptions import InvalidJsonFormat
 from adp_pipeline.services.email import EmailServices
 from adp_pipeline.serv
+from adp_pipeline.services.adp_rest_api import AdpRestApi 
 
 class Common(object):
     """
 
     """
+    KPI_REST_API = AdpRestApi()
 
     @staticmethod
     def json_to_dict(json_string: str, source_string_name: str) -> dict:
@@ -40,5 +42,5 @@ class Common(object):
         return Common.json_to_dict(dict_with_attr.get(attr_with_json), source_string_name=attr_with_json)
     
     @staticmethod
-    def add_measurement(kpi_rest_api: object, measurement_dict: dict)-> namedtuple:
-        return kpi_rest_api.add_measurement(add_payload=measurement_dict)
+    def add_measurement(measurement_dict: dict)-> namedtuple:
+        return Common.KPI_REST_API.add_measurement(add_payload=measurement_dict)
