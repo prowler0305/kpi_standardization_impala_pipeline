@@ -17,7 +17,7 @@ from adp_pipeline.resources.errors import InternalServerError
 from adp_pipeline.services.adp_rest_api import AdpRestApi
 from adp_pipeline.services.database_helpers import DatabaseHelper
 from adp_pipeline.services.results import Results
-
+import copy
 
 class Definition(object):
     """
@@ -44,7 +44,6 @@ class Definition(object):
         self._send_auto_advance_email = False
         self._kpi_params_dict = None
         self._kpi_time_agg_dict = None
-        self.__database_instance = Database(tmp_log_key)
         self.__results_instance = None
         self._max_kpi_group_date_rows_list = None
         self.__validation_instance = Validation(self,tmp_log_key)
@@ -52,6 +51,13 @@ class Definition(object):
         self._adp_rest_api = AdpRestApi()
         self._connection_id = None
         self._parse_kpi_def_resp()
+        self._measurement_dict = dict(kpi_id=self._kpi_id,time_aggregation = self.time_agg,instance_id = self._instance_id,
+                                      measurement_time = None,
+                                      measurement_name = None,
+                                      measurement_value = None,
+                                      measurement_type = None,
+                                      last_run_utc = self.last_run_datetime)
+        self.__database_instance = Database(tmp_log_key,copy.deepcopy(self._measurement_dict))
         
         
     @property
@@ -275,7 +281,17 @@ class Definition(object):
         if self.enable_sql_logging:
             adp_pipeline_app.logger.debug(f"{self.log_entry_key}  Populated SQL Query Template that generated this condition:\n{self.sql_statement}")                
         return build_sql_rc
-
+                
+    def add_measurement(measurement_name: str, measurement_value: Union[float, int], measurement_type: str)-> namedtuple:
+        self._measurement_dict['measurement_name']  = measurement_name
+        self._measurement_dict['measurement_value'] = float(measurement_value)
+        self._measurement_dict['measurement_time'] = datetime.utcnow()
+        self._measurement_dict['measurement_type'] = measurement_type
+        add_resp_tuple = self._adp_rest_api.add_measurement(add_payload=self._measurement_dict)
+        if not add_resp_tuple.return_code:
+            raise InternalServerError
+        return add_resp_tuple
+                
     def create_partition(self) -> bool:
         """
         Create all the necessary partitions needed for this KPI ID processing and future partitions needed.
@@ -380,15 +396,39 @@ class Definition(object):
         :return:
         """
         adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - process results called") 
-        safety_multiplier = 2                                      
+        safety_multiplier = 2 
+        start_prep_time = datetime.utcnow()
         setattr(self, "max_kpi_group_date_after_update_dict", self.__results_instance.prep_results(self.max_kpi_group_date_rows_list))
+        prep_duration = (datetime.utcnow() - start_prep_time).total_seconds()
+        self._measurement_dict['measurement_name']  = 'Results Prep Duration'
+        self._measurement_dict['measurement_value'] = float(prep_duration)
+        self._measurement_dict['measurement_time'] = datetime.utcnow()
+        self._measurement_dict['measurement_type'] = 'Duration'
+        measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
+        self._measurement_dict['measurement_name']  ='Results Prep Record Count Returned'
+        self._measurement_dict['measurement_value'] = float(self.__results_instance.original_results)
+        self._measurement_dict['measurement_time'] = datetime.utcnow()
+        self._measurement_dict['measurement_type'] = 'Record Count'
+        measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
             # INFO: if there are still records after prep attempt to write
             adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - prep results returned {len(self.__results_instance.original_results)} records to insert") 
+            start_insert_time = datetime.utcnow()                
             self.__results_instance.insert_kpi_results()
             if self.__results_instance.inserted_tuple.return_code:
+                insert_duration = (datetime.utcnow() - start_insert_time).total_seconds()
+                self._measurement_dict['measurement_name']  ='Insert Results Duration'
+                self._measurement_dict['measurement_value'] = float(insert_duration)
+                self._measurement_dict['measurement_time'] = datetime.utcnow()
+                self._measurement_dict['measurement_type'] = 'Duration'
+                measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
+                self._measurement_dict['measurement_name']  ='Insert Results Records Inserted'
+                self._measurement_dict['measurement_value'] = float(self.__results_instance.original_results)
+                self._measurement_dict['measurement_time'] = datetime.utcnow()
+                self._measurement_dict['measurement_type'] = 'Record Count'
+                measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
                 if len(self.max_kpi_group_date_after_update_dict) > 0:
                     # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
                     enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
