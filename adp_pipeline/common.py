@@ -41,7 +41,4 @@ class Common(object):
     
     @staticmethod
     def add_measurement(kpi_rest_api: object, measurement_dict: dict)-> namedtuple:
-        add_resp_tuple = kpi_rest_api.add_measurement(add_payload=measurement_dict)
-        if not add_resp_tuple.return_code:
-            raise InternalServerError
-        return add_resp_tuple
+        return kpi_rest_api.add_measurement(add_payload=measurement_dict)
