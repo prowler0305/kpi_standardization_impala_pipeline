@@ -18,8 +18,6 @@ from adp_pipeline.exceptions import WriteAttributeError, RetrieveSourceDataError
 from adp_pipeline.services.database_helpers import DatabaseHelper
 from adp_pipeline.services.partition import Partition
 from adp_pipeline.services.results_database import KpiResults
-from adp_pipeline.services.adp_rest_api import AdpRestApi
-
 
 class Database(object):
     """
@@ -32,7 +30,6 @@ class Database(object):
         self._request_pool = None
         self._log_entry_key = log_entry_key
         self._db_session = None
-        self._adp_rest_api = AdpRestApi()
         self._measurement_dict = measurement_dict
 
     @property
@@ -167,16 +164,6 @@ class Database(object):
             self._sql_obj = not_found_list
         return rc
     
-    def add_measurement(measurement_name: str, measurement_value: Union[float, int], measurement_type: str)-> namedtuple:
-        self._measurement_dict['measurement_name']  = measurement_name
-        self._measurement_dict['measurement_value'] = float(measurement_value)
-        self._measurement_dict['measurement_time'] = datetime.utcnow()
-        self._measurement_dict['measurement_type'] = measurement_type
-        add_resp_tuple = self._adp_rest_api.add_measurement(add_payload=self._measurement_dict)
-        if not add_resp_tuple.return_code:
-            raise InternalServerError
-        return add_resp_tuple
-                        
     def retrieve_data(self, connection_id: str, connection_type_params_dict: dict = None,connection_def_dict: dict = None) -> namedtuple:
         """
         Executes the SQL string object using the connection string to retrieve the KPI data from the defined source.
@@ -213,9 +200,12 @@ class Database(object):
                     
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
                 adp_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {fetch_duration} seconds.")
-                measurement_resp_tuple = self.add_measurement('Source Query Execution Duration',fetch_duration,'Duration')
-                if not measurement_resp_tuple.return_code:
-                    raise InternalServerError
+                self._measurement_dict['measurement_name']  = 'Source Query Execution Duration'
+                self._measurement_dict['measurement_value'] = float(fetch_duration)
+                self._measurement_dict['measurement_time'] = datetime.utcnow()
+                self._measurement_dict['measurement_type'] = 'Duration'
+                Common.add_measurement(self._measurement_dict)
+                
             except OperationalError as qe:
                 invalidate_error_matches = ["Disk I/O error", "No such file or directory"]
                 if 'minimum memory reservation' in repr(qe):
@@ -235,9 +225,11 @@ class Database(object):
                         result = db_session.execute(q)
                         fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
                         adp_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {fetch_duration} seconds.")
-                        measurement_resp_tuple = self.add_measurement('Secondary Source Query Execution Duration',fetch_duration,'Duration')
-                        if not measurement_resp_tuple.return_code:
-                            raise InternalServerError
+                        self._measurement_dict['measurement_name']  = 'Secondary Source Query Execution Duration'
+                        self._measurement_dict['measurement_value'] = float(fetch_duration)
+                        self._measurement_dict['measurement_time'] = datetime.utcnow()
+                        self._measurement_dict['measurement_type'] = 'Duration'
+                        Common.add_measurement(self._measurement_dict)
                     except (OperationalError, DatabaseError, DBAPIError) as err1:
                         adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")
                         return source_data_tuple(results_obj=err1,num_rows=None,fetch_duration=None,retrieve_success=False)
@@ -262,13 +254,16 @@ class Database(object):
                 results_fetched = result.mappings().all()
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
                 adp_pipeline_app.logger.debug(f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
-                measurement_resp_tuple = self.add_measurement('Source Result Fetch Duration',fetch_duration,'Duration')
-                if not measurement_resp_tuple.return_code:
-                    raise InternalServerError
-                measurement_resp_tuple = self.add_measurement('Source Result Fetched Records',len(results_fetched),'Record Count')
-                if not measurement_resp_tuple.return_code:
-                    raise InternalServerError
-                 
+                self._measurement_dict['measurement_name']  = 'Source Result Fetch Duration'
+                self._measurement_dict['measurement_value'] = float(fetch_duration)
+                self._measurement_dict['measurement_time'] = datetime.utcnow()
+                self._measurement_dict['measurement_type'] = 'Duration'
+                Common.add_measurement(self._measurement_dict)
+                self._measurement_dict['measurement_name']  = 'Source Result Fetch Records'
+                self._measurement_dict['measurement_value'] = float(len(results_fetched))
+                self._measurement_dict['measurement_time'] = datetime.utcnow()
+                self._measurement_dict['measurement_type'] = 'Record Count'
+                Common.add_measurement(self._measurement_dict)
             else:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
                 return source_data_tuple(results_obj = None,num_rows=None,fetch_duration=None,retrieve_success=False)
