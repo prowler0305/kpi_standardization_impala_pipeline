@@ -74,6 +74,29 @@ class AdpRestApi(object):
             adp_pipeline_app.logger.exception(
                 f"Could not connect to ADP REST API at URL: {requested_url}")
             raise ce
+            
+    def _post_request(self, requested_url: str, post_body_payload: dict) -> Response:
+        """
+        Executes an HTTP POST Request to the URL provided using the adp_api_session HTTP request adapter. If certain
+        status codes are encountered (:'status_forcelist':) a retry is automatically done up to the maximum number of
+        retries (:'self.num_retries':) before a MaxRetryException is thrown.
+
+        All connection error exceptions are caught and logged as well.
+
+        :param requested_url: The FQDN of the url to be called
+        :param post_body_payload: A dictionary of parameters to be added to the body of the POST request via the :'data':
+                                parameter to the requests.post()
+        :return: HTTP Response object
+        """
+        try:
+            return self.adp_api_session.post(requested_url, data=post_body_payload, verify=False)
+        except RetryError as re:
+            adp_pipeline_app.logger.exception(f"Max Number of retries called to ADP Rest API URL {requested_url}")
+            raise re
+        except ConnectionError as ce:
+            adp_pipeline_app.logger.exception(
+                f"Could not connect to ADP REST API at URL: {requested_url}")
+            raise ce            
 
     def get_kpi(self, kpi_id: int) -> namedtuple:
         """
@@ -119,7 +142,7 @@ class AdpRestApi(object):
                 return adp_api_resp_tuple(True, update_resp)
             else:
                 adp_pipeline_app.logger.error(
-                    f"Retrieving information for KPI '{update_payload.get('kpi_id')}' returned status code: {update_resp.status_code} | Reason: {update_resp.reason}")
+                    f"Updating information for KPI '{update_payload.get('kpi_id')}' returned status code: {update_resp.status_code} | Reason: {update_resp.reason}")
                 return adp_api_resp_tuple(False, update_resp)
 
         except RetryError:
@@ -128,5 +151,32 @@ class AdpRestApi(object):
         except ConnectionError:
             adp_pipeline_app.logger.error(
                 f"Could not update kpi_id: {update_payload.get('kpi_id')} | with kpi_time_agg_json: {update_payload['kpi_time_agg_json']}")
+            Common.create_email(self.conn_err_msg, self.maintainers, "")
+            return adp_api_resp_tuple(False, None)
+      
+     def add_measurement(self, add_payload: dict) -> namedtuple:
+        """
+        Call the '/kpi' endpoint of the ADP REST API for a given `kpi_id` using an HTTP PUT
+
+        :param update_payload: dictionary of parameters to put into the PUT body of the Request
+        :return: :return: NamedTuple object with overall return code and Response object
+        """
+        adp_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "adp_api_resp"])
+        try:
+            add_resp = self._post_request(requested_url=f"{self.adp_base}/measurement", post_body_payload=add_payload)
+            if add_resp.status_code == requests.codes.ok:
+                return adp_api_resp_tuple(True, add_resp)
+            else:
+                adp_pipeline_app.logger.error(
+                    f"Adding measurement information for KPI '{add_payload.get('kpi_id')}' returned status code: {add_resp.status_code} | Reason: {add_resp.reason}")
+                return adp_api_resp_tuple(False, add_resp)
+
+        except RetryError:
+            Common.create_email(self.retry_err_msg, self.maintainers, "")
+            return adp_api_resp_tuple(False, None)
+        except ConnectionError:
+            adp_pipeline_app.logger.error(
+                f"Could not add measurements for kpi_id: {add_payload.get('kpi_id')} | with time_aggregation: {add_payload.get('time_aggregation')} instance_id: "
+                f"{add_payload.get('instance_id')} measurement_name: {add_payload.get('measurement_name')} measurement_value: {add_payload.get('measurement_value')}" )
             Common.create_email(self.conn_err_msg, self.maintainers, "")
             return adp_api_resp_tuple(False, None)
