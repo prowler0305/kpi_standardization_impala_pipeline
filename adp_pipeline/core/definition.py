@@ -281,17 +281,7 @@ class Definition(object):
         if self.enable_sql_logging:
             adp_pipeline_app.logger.debug(f"{self.log_entry_key}  Populated SQL Query Template that generated this condition:\n{self.sql_statement}")                
         return build_sql_rc
-                
-    def add_measurement(measurement_name: str, measurement_value: Union[float, int], measurement_type: str)-> namedtuple:
-        self._measurement_dict['measurement_name']  = measurement_name
-        self._measurement_dict['measurement_value'] = float(measurement_value)
-        self._measurement_dict['measurement_time'] = datetime.utcnow()
-        self._measurement_dict['measurement_type'] = measurement_type
-        add_resp_tuple = self._adp_rest_api.add_measurement(add_payload=self._measurement_dict)
-        if not add_resp_tuple.return_code:
-            raise InternalServerError
-        return add_resp_tuple
-                
+               
     def create_partition(self) -> bool:
         """
         Create all the necessary partitions needed for this KPI ID processing and future partitions needed.
@@ -404,12 +394,12 @@ class Definition(object):
         self._measurement_dict['measurement_value'] = float(prep_duration)
         self._measurement_dict['measurement_time'] = datetime.utcnow()
         self._measurement_dict['measurement_type'] = 'Duration'
-        measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
+        measurement_resp_tuple = self.add_measurement(self._measurement_dict)
         self._measurement_dict['measurement_name']  ='Results Prep Record Count Returned'
         self._measurement_dict['measurement_value'] = float(self.__results_instance.original_results)
         self._measurement_dict['measurement_time'] = datetime.utcnow()
         self._measurement_dict['measurement_type'] = 'Record Count'
-        measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
+        measurement_resp_tuple = self.add_measurement(self._measurement_dict)
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
@@ -423,12 +413,12 @@ class Definition(object):
                 self._measurement_dict['measurement_value'] = float(insert_duration)
                 self._measurement_dict['measurement_time'] = datetime.utcnow()
                 self._measurement_dict['measurement_type'] = 'Duration'
-                measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
+                measurement_resp_tuple = self.add_measurement(self._measurement_dict)
                 self._measurement_dict['measurement_name']  ='Insert Results Records Inserted'
                 self._measurement_dict['measurement_value'] = float(self.__results_instance.original_results)
                 self._measurement_dict['measurement_time'] = datetime.utcnow()
                 self._measurement_dict['measurement_type'] = 'Record Count'
-                measurement_resp_tuple = self.add_measurement(self._adp_rest_api, self._measurement_dict)
+                measurement_resp_tuple = self.add_measurement(self._measurement_dict)
                 if len(self.max_kpi_group_date_after_update_dict) > 0:
                     # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
                     enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
