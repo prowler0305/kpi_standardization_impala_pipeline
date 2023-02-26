@@ -17,6 +17,7 @@ from adp_pipeline.resources.errors import InternalServerError
 from adp_pipeline.services.adp_rest_api import AdpRestApi
 from adp_pipeline.services.database_helpers import DatabaseHelper
 from adp_pipeline.services.results import Results
+from adp_pipeline.services.kpi_measurements import KpiMeasurements
 import copy
 
 class Definition(object):
@@ -57,7 +58,8 @@ class Definition(object):
                                       measurement_value = None,
                                       measurement_type = None,
                                       last_run_utc = self.last_run_datetime)
-        self.__database_instance = Database(tmp_log_key,copy.deepcopy(self._measurement_dict))
+        self._kpi_measurements = KpiMeasurements(copy.deepcopy(self._measurement_dict))
+        self.__database_instance = Database(tmp_log_key,self._kpi_measurements)
         
         
     @property
@@ -308,12 +310,14 @@ class Definition(object):
         """
         adp_pipeline_app.logger.debug(f"{self.log_entry_key}   T_LAST_RUN_UTC={self.last_run_datetime} - retrieve kpi source data called")                                         
         try:
+            retrieve_start = datetime.utcnow()
             if self.connection_type.get("driver") == "impala":
                 connect_type_params_dict = Common.get_dict_from_json(self.connection_type,
                                                                      attr_with_json="conn_type_parameters_json")
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id,connection_type_params_dict=connect_type_params_dict,connection_def_dict = self._connection_def_parameters_dict)
             else:
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id)
+            retrieve_duration = (datetime.utcnow() - start_prep_time).total_seconds()                
             if  not retrieved_results.retrieve_success:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")                                      
                 email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
@@ -324,7 +328,8 @@ class Definition(object):
                 if not "retrying" in (str(retrieved_results.results_obj)):
                     Common.create_email(email_subj, to_address, body_content)
                 return False
-
+            self._kpi_measurements.add('Overall Retrieve Results Duration',retrieve_duration,'Duration')
+            self._kpi_measurements.add('Overall Retrieve Record Count Returned',retrieved_results.num_rows,'Record Count')
             if retrieved_results.num_rows > 0:
                 adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
                 self.__results_instance = Results(results_tuple=retrieved_results, time_agg=self.time_agg,log_entry_key = self.log_entry_key)
@@ -390,16 +395,8 @@ class Definition(object):
         start_prep_time = datetime.utcnow()
         setattr(self, "max_kpi_group_date_after_update_dict", self.__results_instance.prep_results(self.max_kpi_group_date_rows_list))
         prep_duration = (datetime.utcnow() - start_prep_time).total_seconds()
-        self._measurement_dict['measurement_name']  = 'Results Prep Duration'
-        self._measurement_dict['measurement_value'] = float(prep_duration)
-        self._measurement_dict['measurement_time'] = datetime.utcnow()
-        self._measurement_dict['measurement_type'] = 'Duration'
-        measurement_resp_tuple = self.add_measurement(self._measurement_dict)
-        self._measurement_dict['measurement_name']  ='Results Prep Record Count Returned'
-        self._measurement_dict['measurement_value'] = float(self.__results_instance.original_results)
-        self._measurement_dict['measurement_time'] = datetime.utcnow()
-        self._measurement_dict['measurement_type'] = 'Record Count'
-        measurement_resp_tuple = self.add_measurement(self._measurement_dict)
+        self._kpi_measurements.add('Results Prep Duration',prep_duration,'Duration')
+        self._kpi_measurements.add('Results Prep Record Count Returned',self.__results_instance.original_results,'Record Count')
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
@@ -409,16 +406,8 @@ class Definition(object):
             self.__results_instance.insert_kpi_results()
             if self.__results_instance.inserted_tuple.return_code:
                 insert_duration = (datetime.utcnow() - start_insert_time).total_seconds()
-                self._measurement_dict['measurement_name']  ='Insert Results Duration'
-                self._measurement_dict['measurement_value'] = float(insert_duration)
-                self._measurement_dict['measurement_time'] = datetime.utcnow()
-                self._measurement_dict['measurement_type'] = 'Duration'
-                measurement_resp_tuple = self.add_measurement(self._measurement_dict)
-                self._measurement_dict['measurement_name']  ='Insert Results Records Inserted'
-                self._measurement_dict['measurement_value'] = float(self.__results_instance.original_results)
-                self._measurement_dict['measurement_time'] = datetime.utcnow()
-                self._measurement_dict['measurement_type'] = 'Record Count'
-                measurement_resp_tuple = self.add_measurement(self._measurement_dict)
+                self._kpi_measurements.add('Insert Results Duration',insert_duration,'Duration')
+                self._kpi_measurements.add('Insert Results Records Inserted',self.__results_instance.original_results,'Record Count')
                 if len(self.max_kpi_group_date_after_update_dict) > 0:
                     # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
                     enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
