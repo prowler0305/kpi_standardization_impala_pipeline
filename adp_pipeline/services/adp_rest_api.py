@@ -171,7 +171,7 @@ class AdpRestApi(object):
                 return adp_api_resp_tuple(False, add_resp)
 
         except RetryError:
-            adp_pipeline_app.logger.error(f"Adding measurement for KPI: {add_payload.get('kpi_id') failed after multiple retries")
+            adp_pipeline_app.logger.error(f"Adding measurement for KPI: {add_payload.get('kpi_id')} failed after multiple retries")
             Common.create_email(self.retry_err_msg, self.maintainers, "")
             return adp_api_resp_tuple(False, None)
         except ConnectionError:
