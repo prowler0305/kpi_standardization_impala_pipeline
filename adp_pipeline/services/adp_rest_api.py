@@ -154,7 +154,7 @@ class AdpRestApi(object):
             Common.create_email(self.conn_err_msg, self.maintainers, "")
             return adp_api_resp_tuple(False, None)
       
-     def add_measurement(self, add_payload: dict) -> namedtuple:
+    def add_measurement(self, add_payload: dict) -> namedtuple:
         """
         Call the '/kpi' endpoint of the ADP REST API for a given `kpi_id` using an HTTP PUT
         :param update_payload: dictionary of parameters to put into the PUT body of the Request
