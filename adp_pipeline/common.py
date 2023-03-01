@@ -3,7 +3,7 @@ from json import JSONDecodeError
 from flask import current_app as adp_pipeline_app
 from adp_pipeline.exceptions import InvalidJsonFormat
 from adp_pipeline.services.email import EmailServices
-from adp_pipeline.services.adp_rest_api import AdpRestApi 
+#from adp_pipeline.services.adp_rest_api import AdpRestApi 
 
 class Common(object):
     """
@@ -40,6 +40,6 @@ class Common(object):
         """
         return Common.json_to_dict(dict_with_attr.get(attr_with_json), source_string_name=attr_with_json)
     
-    @staticmethod
-    def add_measurement(measurement_dict: dict)-> namedtuple:
-        return Common.KPI_REST_API.add_measurement(add_payload=measurement_dict)
+#    @staticmethod
+#    def add_measurement(measurement_dict: dict)-> namedtuple:
+#        return Common.KPI_REST_API.add_measurement(add_payload=measurement_dict)
