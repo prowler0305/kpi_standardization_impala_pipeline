@@ -21,7 +21,7 @@ class Common(object):
     @staticmethod
     def create_email(subject, to_addrs, body_content, cc_addrs=None):
         """
-
+        
         :return:
         """
         email = EmailServices(subject, from_address=adp_pipeline_app.config.get("MAIL_DEFAULT_SENDER"),
