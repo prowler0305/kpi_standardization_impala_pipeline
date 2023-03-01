@@ -3,7 +3,6 @@ from json import JSONDecodeError
 from flask import current_app as adp_pipeline_app
 from adp_pipeline.exceptions import InvalidJsonFormat
 from adp_pipeline.services.email import EmailServices
-from adp_pipeline.serv
 from adp_pipeline.services.adp_rest_api import AdpRestApi 
 
 class Common(object):
