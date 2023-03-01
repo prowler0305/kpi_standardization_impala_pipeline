@@ -4,7 +4,7 @@ from datetime import datetime
 
 from adp_pipeline.services.adp_rest_api import AdpRestApi
 
-Class KpiMeasurements(object):
+class KpiMeasurements(object):
 	""" 
 	Instance class that provides interface to add measurements on behalf of a 
 	given definition execution in the microservice
