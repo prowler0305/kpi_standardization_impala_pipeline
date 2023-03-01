@@ -11,11 +11,11 @@ class KpiMeasurements(object):
 	""" 
 	def __init__(self, kpi_measurement_dict:dict): 
 		self._measurement_dict = kpi_measurement_dict
-		self.AdpRestAPI=AdpRestApi()
+		self.ADPRESTAPI=AdpRestApi()
 		
 	def add(self, measurement_name: str, measurement_value: Union[int,float],measurement_type: str) -> namedtuple:
 		self._measurement_dict['measurement_name'] = measurement_name
 		self._measurement_dict['measurement_value'] = float(measurement_value)
 		self._measurement_dict['measurement_type'] = measurement_type
 		self._measurement_dict['measurement_time'] = datetime.utcnow()
-		return self.AdpRestApi.add_measurement(self._measurement_dict)
+		return self.ADPRESTAPI.add_measurement(self._measurement_dict)
