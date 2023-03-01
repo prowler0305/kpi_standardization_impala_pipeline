@@ -187,7 +187,7 @@ class Database(object):
         adp_pipeline_app.logger.debug(f"{self.log_entry_key} database.py source_db_session is available.")
         with source_db_session as db_session:
             try:
-                start_fetch_time = datetime.utcnow()
+                start_exec_time = datetime.utcnow()
                 if isinstance(connection_def_dict,dict):
                     cursor_configuration_dict = connection_def_dict.get("cursor_configuration")
                 else:
@@ -198,7 +198,7 @@ class Database(object):
                     q = text(self.sql_obj).execution_options(cursor_configuration=cursor_configuration_dict)
                     result = db_session.execute(q)
                     
-                fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
+                fetch_duration = (datetime.utcnow() - start_exec_time).total_seconds()
                 adp_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {fetch_duration} seconds.")
                 self._kpi_measurement.add('Source Query Execution Duration',fetch_duration,'Duration')                
             except OperationalError as qe:
@@ -216,9 +216,9 @@ class Database(object):
                         adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
                         return source_data_tuple(results_obj=err,num_rows=None,fetch_duration=None,retrieve_success=False)                  
                     try:
-                        start_fetch_time = datetime.utcnow()
+                        start_exec_time = datetime.utcnow()
                         result = db_session.execute(q)
-                        fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
+                        fetch_duration = (datetime.utcnow() - start_exec_time).total_seconds()
                         adp_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {fetch_duration} seconds.")
                         self._kpi_measurement.add('Secondary Source Query Execution Duration',fetch_duration,'Duration')                
                     except (OperationalError, DatabaseError, DBAPIError) as err1:
@@ -242,11 +242,13 @@ class Database(object):
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)  
         try:
             if 'result' in locals() or 'result' in globals():
+                start_fetch_time = datetime.utcnow()
                 results_fetched = result.mappings().all()
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
                 adp_pipeline_app.logger.debug(f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
                 self._kpi_measurement.add('Source Result Fetch Duration',fetch_duration,'Duration')                
-                self._kpi_measurement.add('Source Result Fetch Records',len(results_fetched),'Record Count')                
+                self._kpi_measurement.add('Source Result Fetch Records',len(results_fetched),'Record Count')
+                fetch_duration = (datetime.utcnow() - start_exec_time).total_seconds()
             else:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
                 return source_data_tuple(results_obj = None,num_rows=None,fetch_duration=None,retrieve_success=False)
