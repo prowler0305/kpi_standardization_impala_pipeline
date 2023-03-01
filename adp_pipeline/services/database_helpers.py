@@ -11,7 +11,6 @@ from sqlalchemy.orm import scoped_session, sessionmaker, Query
 
 from adp_pipeline import db
 from adp_pipeline import src_scoped_sessions
-from adp_pipeline.common import Common
 from adp_pipeline.exceptions import InvalidJsonFormat, MethodologyTypeMissing
 from adp_pipeline.services.results_database import KpiResults
 
