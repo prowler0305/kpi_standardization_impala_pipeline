@@ -9,7 +9,7 @@ class Common(object):
     """
 
     """
-    KPI_REST_API = AdpRestApi()
+    #KPI_REST_API = AdpRestApi()
 
     @staticmethod
     def json_to_dict(json_string: str, source_string_name: str) -> dict:
