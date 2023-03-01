@@ -162,7 +162,7 @@ class AdpRestApi(object):
         """
         adp_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "adp_api_resp"])
         try:
-            add_resp = self._post_request(requested_url=f"{self.adp_base}/measurement", post_body_payload=add_payload)
+            add_resp = self._post_request(requested_url=f"{self.adp_base}/measurements", post_body_payload=add_payload)
             if add_resp.status_code == requests.codes.ok:
                 return adp_api_resp_tuple(True, add_resp)
             else:
