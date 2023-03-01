@@ -317,7 +317,7 @@ class Definition(object):
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id,connection_type_params_dict=connect_type_params_dict,connection_def_dict = self._connection_def_parameters_dict)
             else:
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id)
-            retrieve_duration = (datetime.utcnow() - start_prep_time).total_seconds()                
+            retrieve_duration = (datetime.utcnow() - retrieve_start).total_seconds()                
             if  not retrieved_results.retrieve_success:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")                                      
                 email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
