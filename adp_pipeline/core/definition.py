@@ -396,7 +396,7 @@ class Definition(object):
         setattr(self, "max_kpi_group_date_after_update_dict", self.__results_instance.prep_results(self.max_kpi_group_date_rows_list))
         prep_duration = (datetime.utcnow() - start_prep_time).total_seconds()
         self._kpi_measurements.add('Results Prep Duration',prep_duration,'Duration')
-        self._kpi_measurements.add('Results Prep Record Count Returned',self.__results_instance.original_results,'Record Count')
+        self._kpi_measurements.add('Results Prep Record Count Returned',len(self.__results_instance.original_results),'Record Count')
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
@@ -407,7 +407,7 @@ class Definition(object):
             if self.__results_instance.inserted_tuple.return_code:
                 insert_duration = (datetime.utcnow() - start_insert_time).total_seconds()
                 self._kpi_measurements.add('Insert Results Duration',insert_duration,'Duration')
-                self._kpi_measurements.add('Insert Results Records Inserted',self.__results_instance.original_results,'Record Count')
+                self._kpi_measurements.add('Insert Results Records Inserted',len(self.__results_instance.original_results),'Record Count')
                 if len(self.max_kpi_group_date_after_update_dict) > 0:
                     # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
                     enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
