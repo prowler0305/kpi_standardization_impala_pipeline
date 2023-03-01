@@ -157,7 +157,6 @@ class AdpRestApi(object):
      def add_measurement(self, add_payload: dict) -> namedtuple:
         """
         Call the '/kpi' endpoint of the ADP REST API for a given `kpi_id` using an HTTP PUT
-
         :param update_payload: dictionary of parameters to put into the PUT body of the Request
         :return: :return: NamedTuple object with overall return code and Response object
         """
@@ -172,6 +171,7 @@ class AdpRestApi(object):
                 return adp_api_resp_tuple(False, add_resp)
 
         except RetryError:
+            adp_pipeline_app.logger.error(f"Adding measurement for KPI: {add_payload.get('kpi_id') failed after multiple retries")
             Common.create_email(self.retry_err_msg, self.maintainers, "")
             return adp_api_resp_tuple(False, None)
         except ConnectionError:
