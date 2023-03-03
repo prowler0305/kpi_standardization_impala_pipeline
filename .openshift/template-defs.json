@@ -20,21 +20,26 @@
                 "KPI_LOGGING_LEVEL": "INFO",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
-                "ROUTE_TIMEOUT": "180s",
+                "ROUTE_TIMEOUT": "45s",
                 "RESULTS_POOL_TIMEOUT":"60",
                 "RESULTS_POOL_SIZE":"30",
-                "RESULTS_POOL_RECYCLE":"1800",
-                "RESULTS_MAX_OVERFLOW":"30"
+                "RESULTS_POOL_RECYCLE":"60",
+                "RESULTS_MAX_OVERFLOW":"30",
+                "initialDelaySeconds": "60",
+                "timeoutSeconds": "1",
+                "periodSeconds": "300",
+                "successThreshold": "1",
+                "failureThreshold": "3"
             },
             "dev": {
                 "params": {
                     "DB_NAME": "adp_platform_dev",
                     "ADP_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
-                    "KPI_LOGGING_LEVEL": "DEBUG",
+                    "KPI_LOGGING_LEVEL": "INFO",
                     "REPLICAS": "4",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "90s"
+                    "ROUTE_TIMEOUT": "45s"
                 }
             },
             "prod": {
@@ -53,7 +58,7 @@
                     "KPI_LOGGING_LEVEL": "INFO",
                     "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-qa.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "90s"
+                    "ROUTE_TIMEOUT": "45s"
                 }
             },
             "uat": {
