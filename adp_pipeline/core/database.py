@@ -207,10 +207,10 @@ class Database(object):
                 elif any(match in repr(qe) for match in invalidate_error_matches):
                     strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
                     tableName = re.search(strPattern,str(qe)).groups(1)[0]
-                    adp_pipeline_app.logger.error(f"{self.log_entry_key} I/O Error in table{tableName} Attempting invalidate metadata")
+                    adp_pipeline_app.logger.error(f"{self.log_entry_key} I/O Error in table {tableName} Attempting invalidate metadata")
                     measurement_name = "Secondary Source Query Execution Duration"
                     try:
-                        db_session.execute(f"invalidate metadata {table_name}")
+                        db_session.execute(f"invalidate metadata {tableName}")
                     except (OperationalError,DatabaseError,DBAPIError) as err:
                         adp_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
                         return source_data_tuple(results_obj=err,num_rows=None,fetch_duration=None,retrieve_success=False)                  
