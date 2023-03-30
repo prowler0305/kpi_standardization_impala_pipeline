@@ -260,8 +260,8 @@ class Database(object):
                     return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)    
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
                 adp_pipeline_app.logger.debug(f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
-                self._kpi_measurement.add('Source Result Fetch Duration',fetch_duration,'Duration')                
-                self._kpi_measurement.add('Source Result Fetch Records',len(results_fetched),'Record Count')
+                #self._kpi_measurement.add('Source Result Fetch Duration',fetch_duration,'Duration')                
+                #self._kpi_measurement.add('Source Result Fetch Records',len(results_fetched),'Record Count')
                 retrieve_duration = (datetime.utcnow() - start_retrieve_time).total_seconds()
             else:
                 adp_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
