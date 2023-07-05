@@ -9,7 +9,10 @@ class BaseConfig:
     PREFERRED_URL_SCHEME = "https"
     USE_RELOADER = False
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_DATABASE_URI = 'postgresql://{}:{}@{}:{}/{}'.format(os.environ.get('db_user'), os.environ.get('db_pass'),
+    SQLALCHEMY_PG_DATABASE_URI = 'postgresql://{}:{}@{}:{}/{}'.format(os.environ.get('db_user'), os.environ.get('db_pass'),
+                                                                   os.environ.get('db_host'), os.environ.get('db_port'),
+                                                                   os.environ.get('db_name'))
+    SQLALCHEMY_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))'.format(os.environ.get('db_user'), os.environ.get('db_pass'),
                                                                    os.environ.get('db_host'), os.environ.get('db_port'),
                                                                    os.environ.get('db_name'))
     ADP_REST_API_BASE_URL = os.environ.get("adp_api_url")
