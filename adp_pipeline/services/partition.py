@@ -81,7 +81,16 @@ class Partition(object):
         :return:
         """
         # adp_pipeline_app.logger.info(f"KPI Results Sub Partition table tried to find: {self.sub_part_tbl_name}")
-        return self.db.engine.has_table(self.sub_part_tbl_name)
+        bExists = False
+        if 'oracle' in adp_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"):
+            with self.db.engine.connect() as dbconn:
+                qry = f"select subpartition_name from sys.all_tab_subpartitions where subpartition_name = '{self.sub_part_tbl_name}'"
+                result = dbconn.execute(text(qry))
+                if result.first() is not None:
+                    bExists = True
+         else:
+             bExists = self.db.engine.has_table(self.sub_part_tbl_name)
+         return bExists
 
     def create_partition(self) -> bool:
         """
@@ -110,20 +119,22 @@ class Partition(object):
         from_date_string = sub_part_date.strftime('%Y-%m-%d %H:%M:%S')
         to_date = sub_part_date + self.add_to_date
         to_date_string = to_date.strftime('%Y-%m-%d %H:%M:%S')
-        ddl = f"CREATE TABLE {self.sub_part_tbl_name} PARTITION OF {self.parent_table_name} FOR VALUES FROM('{from_date_string}') TO('{to_date_string}')"
-        adp_pipeline_app.logger.info(f"{self.log_entry_key} Create DDL statement: {ddl}")
-        con = psycopg2.connect(adp_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"),
-                               options=f"-c statement_timeout={adp_pipeline_app.config.get('PARTITION_TIMEOUT_MS')}")
-        try:
-            cursor = con.cursor()
-            cursor.execute(ddl)
-            con.commit()
-        except InvalidObjectDefinition or ProgrammingError or OperationalError:
-            adp_pipeline_app.logger.exception(f"{self.log_entry_key} Partition could not be created for {self.sub_part_tbl_name} with DDL: {ddl}")
-            con.rollback()
-            con.close()
+        adp_pipeline_app.logger.debug(f"self.db.engine.name:= {self.db.engine.name}")
+        if 'oracle' in adp_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"):
+            ddl = f"ALTER TABLE KPI_RESULTS MODIFY PARTITION {self.parent_table_name} add subpartition {self.sub_part_tbl_name} values less than (to_date('{to_date_string}'))"
+            adp_pipeline_app.logger.info(f"{self.log_entry_key} Create DDL statement: {ddl}")
+        else:
+            ddl = f"CREATE TABLE {self.sub_part_tbl_name} PARTITION OF {self.parent_table_name} FOR VALUES FROM('{from_date_string}') TO('{to_date_string}')"
+            adp_pipeline_app.logger.info(f"{self.log_entry_key} Create DDL statement: {ddl}")
+        with self.db.engine.connect(options=f"-c statement_timeout={adp_pipeline_app.config.get('PARTITION_TIMEOUT_MS')}") as con:
+            try:
+                cursor = con.cursor
+                cursor.execute(ddl)
+                con.commit()
+            except InvalidObjectDefinition or ProgrammingError or OperationalError:
+                adp_pipeline_app.logger.exception(f"{self.log_entry_key} Partition could not be created for {self.sub_part_tbl_name} with DDL: {ddl}")
+                con.rollback()
             return False
-        con.close()
         return True
 
     def calculate_num_partitions(self, num_of_days: Union[str, float, int]) -> int:
