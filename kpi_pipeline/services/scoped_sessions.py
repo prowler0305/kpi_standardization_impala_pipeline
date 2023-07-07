@@ -1,6 +1,6 @@
 import os
 
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 from sqlalchemy.orm import scoped_session, sessionmaker, Query
 from sqlalchemy import create_engine, func, and_
 from sqlalchemy.exc import OperationalError, DatabaseError,StatementError

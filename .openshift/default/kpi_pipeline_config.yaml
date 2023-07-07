@@ -1,0 +1,10 @@
+apiVersion: v1
+data:
+  kpi_platform_config_file: |+
+    {
+      "kpi_platform_maintainers": ["Andrew.Spear@uscellular.com", "Brent.Amos@uscellular.com"]
+    }
+
+kind: ConfigMap
+metadata:
+  name: kpi-pipeline-config

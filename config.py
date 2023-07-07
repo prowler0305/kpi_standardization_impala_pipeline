@@ -3,7 +3,7 @@ from distutils.util import strtobool
 
 
 class BaseConfig:
-    SECRET_KEY = os.environ.get("adp_secret_key") or "brent_did_it"
+    SECRET_KEY = os.environ.get("kpi_secret_key") or "brent_did_it"
     PROPAGATE_EXCEPTIONS = True
     THREADED = True
     PREFERRED_URL_SCHEME = "https"
@@ -15,13 +15,13 @@ class BaseConfig:
     SQLALCHEMY_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))'.format(os.environ.get('db_user'), os.environ.get('db_pass'),
                                                                    os.environ.get('db_host'), os.environ.get('db_port'),
                                                                    os.environ.get('db_name'))
-    ADP_REST_API_BASE_URL = os.environ.get("adp_api_url")
+    KPI_REST_API_BASE_URL = os.environ.get("kpi_api_url")
     EMAIL_SERVICE_ENABLED = strtobool(os.environ.get("email_service_enabled", "False"))
     MAIL_SERVER = "Corpmta.uscc.com"
     MAIL_PORT = 25
     MAIL_DEBUG = False
     MAIL_DEFAULT_SENDER = 'KPI_Standardization_Platform@noreply.com'
-    ADP_PLATFORM_CONFIG_FILE = os.environ.get("adp_platform_config_file")
+    KPI_PLATFORM_CONFIG_FILE = os.environ.get("kpi_platform_config_file")
     KPI_LOGGING_LEVEL = os.environ.get("kpi_loggging_level","INFO").upper()
     KINIT_LOCATION = os.environ.get("kinit_location", "/usr/bin/kinit")
     KEYTAB_FILE_LOC = os.environ.get("keytab_file".upper())

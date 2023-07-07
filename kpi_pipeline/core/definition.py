@@ -4,20 +4,20 @@ from datetime import datetime, timedelta
 from typing import Union
 import traceback
 
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 from sqlalchemy.exc import IntegrityError
 
-from adp_pipeline import adp_config_dict
-from adp_pipeline import src_scoped_sessions
-from adp_pipeline.common import Common
-from adp_pipeline.core.database import Database
-from adp_pipeline.core.validation import Validation
-from adp_pipeline.exceptions import InvalidJsonFormat, RetrieveSourceDataError, WriteAttributeError
-from adp_pipeline.resources.errors import InternalServerError
-from adp_pipeline.services.adp_rest_api import AdpRestApi
-from adp_pipeline.services.database_helpers import DatabaseHelper
-from adp_pipeline.services.results import Results
-from adp_pipeline.services.kpi_measurements import KpiMeasurements
+from kpi_pipeline import kpi_config_dict
+from kpi_pipeline import src_scoped_sessions
+from kpi_pipeline.common import Common
+from kpi_pipeline.core.database import Database
+from kpi_pipeline.core.validation import Validation
+from kpi_pipeline.exceptions import InvalidJsonFormat, RetrieveSourceDataError, WriteAttributeError
+from kpi_pipeline.resources.errors import InternalServerError
+from kpi_pipeline.services.kpi_rest_api import KpiRestApi
+from kpi_pipeline.services.database_helpers import DatabaseHelper
+from kpi_pipeline.services.results import Results
+from kpi_pipeline.services.kpi_measurements import KpiMeasurements
 import copy
 
 class Definition(object):
@@ -49,7 +49,7 @@ class Definition(object):
         self._max_kpi_group_date_rows_list = None
         self.__validation_instance = Validation(self,tmp_log_key)
         self._is_impala = None
-        self._adp_rest_api = AdpRestApi()
+        self._kpi_rest_api = KpiRestApi()
         self._connection_id = None
         self._parse_kpi_def_resp()
         self._measurement_dict = dict(kpi_id=self._kpi_id,time_aggregation = self.time_agg,instance_id = self._instance_id,
@@ -218,7 +218,7 @@ class Definition(object):
             if not self.connection_def.get("connection_parameters_json") is None:
                 self._connection_def_parameters_dict = Common.get_dict_from_json(self.connection_def,attr_with_json="connection_parameters_json")
         except InvalidJsonFormat as ijf:
-            adp_pipeline_app.logger.error(
+            kpi_pipeline_app.logger.error(
                 f"{self.log_entry_key} Invalid JSON Format for {ijf.error_data}.")
 
             email_subject = f"Invalid JSON Format for {ijf.error_data} in KPI ID: {self.kpi_def.get('kpi_id')}"
@@ -243,7 +243,7 @@ class Definition(object):
         being processed.
         """
         if self.connection_type is None or self.connection_def is None:
-            adp_pipeline_app.logger.critical(
+            kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Connection string cannot be built due to important information is missing"
                 f" - connection_type: {self.connection_type} | connection_def: {self.connection_def}")
             return False
@@ -269,7 +269,7 @@ class Definition(object):
             self.kpi_time_agg_dict)
 
         if not build_sql_rc:
-            adp_pipeline_app.logger.info(
+            kpi_pipeline_app.logger.info(
                 f"{self.log_entry_key} KPI Parameters: {self.__database_instance.sql_obj}  "
                 f"not found in KPI Methodology SQL Template for Methodology ID: "
                 f"{self.methodology_type_dict.get('methodology_id')}")
@@ -281,7 +281,7 @@ class Definition(object):
             Common.create_email(email_subject, to_addrs=to_address, body_content=email_body,
                                 cc_addrs=self.list_o_cc_addrs)
         if self.enable_sql_logging:
-            adp_pipeline_app.logger.debug(f"{self.log_entry_key}  Populated SQL Query Template that generated this condition:\n{self.sql_statement}")                
+            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  Populated SQL Query Template that generated this condition:\n{self.sql_statement}")                
         return build_sql_rc
                
     def create_partition(self) -> bool:
@@ -289,7 +289,7 @@ class Definition(object):
         Create all the necessary partitions needed for this KPI ID processing and future partitions needed.
         :return:
         """
-        adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - create partition called")                                         
+        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - create partition called")                                         
         if self.__database_instance.partition_instance is None:
             self.__database_instance.create_partition_instance(self.time_agg, starting_date_time=self.last_run_datetime,
                                                                num_of_days=self.kpi_time_agg_dict.get(
@@ -298,7 +298,7 @@ class Definition(object):
             return True
         else:
             email_subj = f"Impala Data Pipeline was not able to create partition(s)"
-            to_address = adp_config_dict.get("adp_platform_maintainers")
+            to_address = kpi_config_dict.get("kpi_platform_maintainers")
             email_body = f"A partition for KPI Def ID: {self.kpi_def.get('kpi_id')} | KPI Name: {self.kpi_def.get('kpi_name')}"
             Common.create_email(email_subj, to_addrs=to_address, body_content=email_body, cc_addrs=self.list_o_cc_addrs)
             return False
@@ -308,7 +308,7 @@ class Definition(object):
         For the KPI ID retrieve the source data.
         :return:
         """
-        adp_pipeline_app.logger.debug(f"{self.log_entry_key}   T_LAST_RUN_UTC={self.last_run_datetime} - retrieve kpi source data called")                                         
+        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}   T_LAST_RUN_UTC={self.last_run_datetime} - retrieve kpi source data called")                                         
         try:
             retrieve_start = datetime.utcnow()
             if self.connection_type.get("driver") == "impala":
@@ -319,9 +319,9 @@ class Definition(object):
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id)
             retrieve_duration = (datetime.utcnow() - retrieve_start).total_seconds()                
             if  not retrieved_results.retrieve_success:
-                adp_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")                                      
+                kpi_pipeline_app.logger.error(f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")                                      
                 email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
-                to_address = adp_config_dict.get("adp_platform_maintainers")
+                to_address = kpi_config_dict.get("kpi_platform_maintainers")
                 body_content = f"Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
                            f"Exception content:  {retrieved_results.results_obj} \n" \
                            f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n" 
@@ -331,22 +331,22 @@ class Definition(object):
             #self._kpi_measurements.add('Overall Retrieve Results Duration',retrieve_duration,'Duration')
             #self._kpi_measurements.add('Overall Retrieve Record Count Returned',retrieved_results.num_rows,'Record Count')
             if retrieved_results.num_rows > 0:
-                adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
+                kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
                 self.__results_instance = Results(results_tuple=retrieved_results, time_agg=self.time_agg,log_entry_key = self.log_entry_key)
                 return True
             else:
-                adp_pipeline_app.logger.debug(
+                kpi_pipeline_app.logger.debug(
                     f"{self.log_entry_key}  No records retrieved for this execution of this KPI using a last"
                     f" run date of: {self.last_run_datetime}.") 
                 if self.enable_sql_logging:
-                    adp_pipeline_app.logger.debug(f"{self.log_entry_key} - Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
+                    kpi_pipeline_app.logger.debug(f"{self.log_entry_key} - Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                 return False
         except RetrieveSourceDataError as excp:
-            adp_pipeline_app.logger.error(f"{self.log_entry_key}  Exception type: {type(excp)} Exception type name: {type(excp).__name__} retrieving source data "
+            kpi_pipeline_app.logger.error(f"{self.log_entry_key}  Exception type: {type(excp)} Exception type name: {type(excp).__name__} retrieving source data "
                                               f"encountered a database error {excp}: "
                                               )
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
-            to_address = adp_config_dict.get("adp_platform_maintainers")
+            to_address = kpi_config_dict.get("kpi_platform_maintainers")
             body_content = f"Exception type: {type(excp)} Exception type name: {type(excp).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
                            f"\nTraceback: {traceback.print_exc()}\r\n" \
                            f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"             
@@ -367,18 +367,18 @@ class Definition(object):
         Interface routine to retrieve the list of kpi group max dates.
         :return:
         """
-        adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - get kpi group lower limits called")                                         
+        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - get kpi group lower limits called")                                         
         max_kpi_group_date_query = self.__database_instance.kpi_group_lower_limit_query(self.time_agg,
                                                                                         self.kpi_def.get("kpi_id"),
                                                                                         self.kpi_time_agg_dict)
         if self.enable_sql_logging:
-            adp_pipeline_app.logger.debug(f"{self.log_entry_key}  \n max_kpi_group_date_query: {str(max_kpi_group_date_query)}")                                                                       
+            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  \n max_kpi_group_date_query: {str(max_kpi_group_date_query)}")                                                                       
         self._max_kpi_group_date_rows_list = DatabaseHelper.run_query(max_kpi_group_date_query)
         if self.max_kpi_group_date_rows_list is None:
-            adp_pipeline_app.logger.critical(
+            kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Problem retrieving max KPI group values from kpi_results table BEFORE table update.")
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Internal Database Exception for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
-            to_address = adp_config_dict.get("adp_platform_maintainers")
+            to_address = kpi_config_dict.get("kpi_platform_maintainers")
             body_content = f"Exception occurred during query to retrieve Max Dates by Kpi Group BEFORE inserting the KPI results for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
                            f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"
             Common.create_email(email_subj, to_address, body_content)
@@ -390,7 +390,7 @@ class Definition(object):
         """
         :return:
         """
-        adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - process results called") 
+        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - process results called") 
         safety_multiplier = 2 
         start_prep_time = datetime.utcnow()
         setattr(self, "max_kpi_group_date_after_update_dict", self.__results_instance.prep_results(self.max_kpi_group_date_rows_list))
@@ -401,7 +401,7 @@ class Definition(object):
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
             # INFO: if there are still records after prep attempt to write
-            adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - prep results returned {len(self.__results_instance.original_results)} records to insert") 
+            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - prep results returned {len(self.__results_instance.original_results)} records to insert") 
             start_insert_time = datetime.utcnow()                
             self.__results_instance.insert_kpi_results()
             if self.__results_instance.inserted_tuple.return_code:
@@ -422,7 +422,7 @@ class Definition(object):
                         if self.pull_window_end + timedelta(minutes = self.days_to_pull*24*60*safety_multiplier)<datetime.utcnow():
                                                                   
                             last_run_datetime_after_update_min = self.pull_window_end
-                            adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")                                                         
+                            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")                                                         
                         self.time_agg_update_template["time_agg"] = self.time_agg
                         self.time_agg_update_template["time_agg_details_to_update"] = dict(
                             T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
@@ -434,13 +434,13 @@ class Definition(object):
 
                         kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                             kpi_time_agg_json=json.dumps(self.time_agg_update_template))
-                        update_resp_tuple = self._adp_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                        update_resp_tuple = self._kpi_rest_api.update_kpi(update_payload=kpi_def_put_dict)
                         if not update_resp_tuple.return_code:
                             raise InternalServerError
                         else:
                             return True
                     else: # INFO The last_run_datetime_after_update_min was less than or equal to the previously set last_run_utc if this is the case, and the last timestamp that should have been pulled + the  days to pull * safety multiplier is less than now then force the last_run_utc to advance
-                        adp_pipeline_app.logger.warning(
+                        kpi_pipeline_app.logger.warning(
                                 f"{self.log_entry_key} The max date per kpi group list less than or equal to the current last_run_utc value, "
                                 f"{len(self.__results_instance.original_results)} records were inserted in {self.__results_instance.inserted_tuple.insert_duration} time."
                         )
@@ -449,7 +449,7 @@ class Definition(object):
                         # INFO:  Check if the last_run_utc+(days_to_pull * safety_multiplier) is less than current time then force the last_run_utc to move the whole amount of the days to pull window to get kpi's caught up faster
                         if self.pull_window_end + timedelta(minutes = self.days_to_pull*24*60*safety_multiplier)<datetime.utcnow():
                             last_run_datetime_after_update_min = self.pull_window_end
-                            adp_pipeline_app.logger.debug(f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")                                                                                                                   
+                            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")                                                                                                                   
                             self.time_agg_update_template["time_agg_details_to_update"] = dict(
                                 T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
                                 LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
@@ -468,18 +468,18 @@ class Definition(object):
 
                         kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                             kpi_time_agg_json=json.dumps(self.time_agg_update_template))
-                        update_resp_tuple = self._adp_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                        update_resp_tuple = self._kpi_rest_api.update_kpi(update_payload=kpi_def_put_dict)
                         if not update_resp_tuple.return_code:
                             raise InternalServerError
                         else:
                             return True
                 else:
-                    adp_pipeline_app.logger.warning(
+                    kpi_pipeline_app.logger.warning(
                         f"{self.log_entry_key}  No new data could be curated for this kpi. | "
                         f"The last_run_datetime: {last_run_datetime_after_update_min} after update was "
                         f"not greater than the starting last_run_datetime: {self.last_run_datetime}.")
                     if self.enable_sql_logging:
-                        adp_pipeline_app.logger.debug(f"{self.log_entry_key} Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
+                        kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                     return False
             else:  # INFO: some problem occurred trying to handle inserting curated results
                 self.handle_insertion_errors(inserted_results_nt=self.__results_instance.inserted_tuple)
@@ -496,7 +496,7 @@ class Definition(object):
         """
         if not inserted_results_nt.return_code:
             if isinstance(inserted_results_nt.except_obj, IntegrityError):
-                adp_pipeline_app.logger.error(f"{self.log_entry_key}  "
+                kpi_pipeline_app.logger.error(f"{self.log_entry_key}  "
                     f"Integrity Error occurred inserting curated KPI Results data "
                     f"Name: {self.kpi_def.get('kpi_name')} | using Methodology Type | "
                     f"ID: {self.methodology_type_dict.get('methodology_id')} | Name: {self.methodology_type_dict.get('methodology_name')}")
@@ -521,18 +521,18 @@ class Definition(object):
                     f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
                     f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" 
                                                   
-                adp_pipeline_app.logger.error(error_msg)
+                kpi_pipeline_app.logger.error(error_msg)
                 email_subj = f"Critical Error: Insert Error for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
-                to_address = adp_config_dict.get("adp_platform_maintainers")
+                to_address = kpi_config_dict.get("kpi_platform_maintainers")
                 body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
                            f"{error_msg}"
                 Common.create_email(email_subj, to_address, body_content=body_content)                                  
                 
                 raise InternalServerError
         else:
-            adp_pipeline_app.logger.critical(f"{self.log_entry_key}  No max KPI group dates from curated kpi_results for kpi_id={self.kpi_def.get('kpi_id')} ")
+            kpi_pipeline_app.logger.critical(f"{self.log_entry_key}  No max KPI group dates from curated kpi_results for kpi_id={self.kpi_def.get('kpi_id')} ")
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Empty set of Max KPI Group Dates for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
-            to_address = adp_config_dict.get("adp_platform_maintainers")
+            to_address = kpi_config_dict.get("kpi_platform_maintainers")
             body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
                            f"KPI ID: {self.kpi_def.get('kpi_id')} came up empty.\n\n Traceback: {traceback.print_exc()}\n" \
                            f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
@@ -557,7 +557,7 @@ class Definition(object):
         """
         :return:
         """
-        adp_pipeline_app.logger.debug(f"{self.log_entry_key} - evaluate stuck called")                                                                                      
+        kpi_pipeline_app.logger.debug(f"{self.log_entry_key} - evaluate stuck called")                                                                                      
         self.time_agg_update_template["time_agg"] = self.time_agg
         if self.max_kpi_group_date_rows_list is not None and len(self.max_kpi_group_date_rows_list) > 0:
             min_date = min(dict(self.max_kpi_group_date_rows_list).values())
@@ -575,7 +575,7 @@ class Definition(object):
                 return self._override_stuck(min_date, max_date)
             else:
                 #INFO:  need alternative action for when enable override is true, but the pull_window_end is not less than now.
-                adp_pipeline_app.logger.debug(f"{self.log_entry_key} - evaluate stuck called Enable Override configured, but end date of {self.pull_window_end} is still in future")
+                kpi_pipeline_app.logger.debug(f"{self.log_entry_key} - evaluate stuck called Enable Override configured, but end date of {self.pull_window_end} is still in future")
                 self.time_agg_update_template["time_agg_details_to_update"] = dict(
                     T_LAST_RUN_UTC=min_date.strftime("%Y-%m-%d %H:%M:%S"),
                     LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
@@ -586,7 +586,7 @@ class Definition(object):
                 kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                         kpi_time_agg_json=json.dumps(
                                             self.time_agg_update_template))
-                update_resp_tuple = self._adp_rest_api.update_kpi(
+                update_resp_tuple = self._kpi_rest_api.update_kpi(
                     update_payload=kpi_def_put_dict)
                 if not update_resp_tuple.return_code:
                     raise InternalServerError
@@ -597,7 +597,7 @@ class Definition(object):
             #  LAST_RUN_UTC then there was a problem updating the last run utc after data was
             #  inserted into the KPI Results table then we need to update it with the min(max_kpi_group_date_rows_list).
             if min_date > self.last_run_datetime:
-                adp_pipeline_app.logger.debug(
+                kpi_pipeline_app.logger.debug(
                                 f"{self.log_entry_key} - Task to update data " \
                                 f"inserted no records, but last_run_utc was updated to {min_date}")
                 self.time_agg_update_template["time_agg_details_to_update"] = dict(
@@ -609,7 +609,7 @@ class Definition(object):
                 kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                         kpi_time_agg_json=json.dumps(
                                             self.time_agg_update_template))
-                update_resp_tuple = self._adp_rest_api.update_kpi(
+                update_resp_tuple = self._kpi_rest_api.update_kpi(
                     update_payload=kpi_def_put_dict)
                 if not update_resp_tuple.return_code:
                     raise InternalServerError
@@ -618,7 +618,7 @@ class Definition(object):
                 if self.pull_window_end < datetime.now():  # INFO: last_run + days to pull is no longer in the future so no chance the timeagg can advance now
                     # INFO: Send mail to owner, supported_by, and runerr_alert as the TO: indicating KPI Def has been Disabled
                     # INFO: Set KPI Def for this Time AGG status to Disabled.
-                    adp_pipeline_app.logger.critical(
+                    kpi_pipeline_app.logger.critical(
                                 f"{self.log_entry_key} - Task to update data  " \
                                 f"produced records, however after removing duplicates from retrieved data there were " \
                                 f"no new records remaining to publish. KPI is disabled for time agg {self.time_agg} ")
@@ -643,7 +643,7 @@ class Definition(object):
                     self.time_agg_update_template["time_agg_details_to_update"] = dict(PIPELINE_DISABLED=True)
                     kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                             kpi_time_agg_json=json.dumps(self.time_agg_update_template))
-                    update_resp_tuple = self._adp_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                    update_resp_tuple = self._kpi_rest_api.update_kpi(update_payload=kpi_def_put_dict)
                     if not update_resp_tuple.return_code:
                         raise InternalServerError
 
@@ -659,7 +659,7 @@ class Definition(object):
         :return: Bool indicating the success of advancing the last_run_utc or raise an InternalServerError Exception if
                 any failure occurs with the REST API to update the information.
         """
-        adp_pipeline_app.logger.debug(
+        kpi_pipeline_app.logger.debug(
                                 f"{self.log_entry_key} - Task to update data " \
                                 f"produced records, however after removing duplicates from retrieved data there were " \
                                 f"no new records remaining to publish. Automatically advancing to avoid kpi getting stuck.")                        
@@ -709,7 +709,7 @@ class Definition(object):
         kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                 kpi_time_agg_json=json.dumps(
                                     self.time_agg_update_template))
-        update_resp_tuple = self._adp_rest_api.update_kpi(
+        update_resp_tuple = self._kpi_rest_api.update_kpi(
             update_payload=kpi_def_put_dict)
         if not update_resp_tuple.return_code:
             raise InternalServerError
@@ -736,7 +736,7 @@ class Definition(object):
         if safety_date > datetime.utcnow():
             return True
             
-        adp_pipeline_app.logger.info(
+        kpi_pipeline_app.logger.info(
                                 f"{self.log_entry_key} Task to update data " \
                                 f"produced no records,  Automatically advancing to avoid kpi getting stuck.")                        
         
@@ -757,7 +757,7 @@ class Definition(object):
         kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
                                 kpi_time_agg_json=json.dumps(
                                     self.time_agg_update_template))
-        update_resp_tuple = self._adp_rest_api.update_kpi(
+        update_resp_tuple = self._kpi_rest_api.update_kpi(
             update_payload=kpi_def_put_dict)
             
         email_subject = f"Critical | KPI ID:{self.kpi_def.get('kpi_id')} | Time Agg: {self.time_agg}" \
@@ -778,7 +778,7 @@ class Definition(object):
 
 
         if not update_resp_tuple.return_code:
-            adp_pipeline_app.logger.info(f"{self.log_entry_key} Error updating kpi using kpi_def_put_dict: {json.dumps(kpi_def_put_dict, indent=1)}")
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key} Error updating kpi using kpi_def_put_dict: {json.dumps(kpi_def_put_dict, indent=1)}")
             raise InternalServerError
         return True
                    

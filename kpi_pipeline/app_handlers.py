@@ -1,9 +1,9 @@
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 
-import adp_pipeline.services.database_helpers as db_helper
+import kpi_pipeline.services.database_helpers as db_helper
 
 
-@adp_pipeline_app.teardown_appcontext
+@kpi_pipeline_app.teardown_appcontext
 def shutdown_session(exception=None):
     """
     Enables Flask to automatically remove database sessions at the end of the request or when the application shuts
@@ -12,6 +12,6 @@ def shutdown_session(exception=None):
     :return:
     """
     if db_helper.SCOPED_SESSION is not None:
-        adp_pipeline_app.logger.warning("Scoped Sessions intentionally removed")
+        kpi_pipeline_app.logger.warning("Scoped Sessions intentionally removed")
         db_helper.SCOPED_SESSION.remove()
         db_helper.SCOPED_SESSION = None

@@ -1,15 +1,15 @@
 import json
 from json import JSONDecodeError
-from flask import current_app as adp_pipeline_app
-from adp_pipeline.exceptions import InvalidJsonFormat
-from adp_pipeline.services.email import EmailServices
-#from adp_pipeline.services.adp_rest_api import AdpRestApi 
+from flask import current_app as kpi_pipeline_app
+from kpi_pipeline.exceptions import InvalidJsonFormat
+from kpi_pipeline.services.email import EmailServices
+#from kpi_pipeline.services.kpi_rest_api import KpiRestApi 
 
 class Common(object):
     """
 
     """
-    #KPI_REST_API = AdpRestApi()
+    #KPI_REST_API = KpiRestApi()
 
     @staticmethod
     def json_to_dict(json_string: str, source_string_name: str) -> dict:
@@ -24,11 +24,11 @@ class Common(object):
         
         :return:
         """
-        email = EmailServices(subject, from_address=adp_pipeline_app.config.get("MAIL_DEFAULT_SENDER"),
+        email = EmailServices(subject, from_address=kpi_pipeline_app.config.get("MAIL_DEFAULT_SENDER"),
                               to_address=to_addrs)
         email_sent = email.send_email(email_content=body_content, cc_address=cc_addrs)
         if not email_sent:
-            adp_pipeline_app.logger.warning(f"Email for subject: {subject} could not be sent.")
+            kpi_pipeline_app.logger.warning(f"Email for subject: {subject} could not be sent.")
 
     @staticmethod
     def get_dict_from_json(dict_with_attr: dict, attr_with_json) -> dict:

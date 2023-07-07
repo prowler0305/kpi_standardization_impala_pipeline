@@ -2,12 +2,12 @@ import importlib
 from collections import namedtuple
 from datetime import datetime
 
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 from sqlalchemy.engine import MappingResult
 from sqlalchemy.exc import IntegrityError, DBAPIError, DatabaseError, OperationalError
 from typing import Union
-from adp_pipeline import db
-from adp_pipeline.exceptions import WriteAttributeError
+from kpi_pipeline import db
+from kpi_pipeline.exceptions import WriteAttributeError
 
 
 class Results(object):
@@ -111,7 +111,7 @@ class Results(object):
         """
         insert_excp = None
         insert_data_tuple = namedtuple("InsertCuratedData", ["return_code", "insert_duration", "except_obj"])
-        kpi_results_module = importlib.import_module(f"adp_pipeline.services.results_database")
+        kpi_results_module = importlib.import_module(f"kpi_pipeline.services.results_database")
         KpiResultsTblClass = getattr(kpi_results_module,
                                      f"KpiResults{self.time_agg[:1].upper() + self.time_agg[1:].lower()}")
         start_insert_time = datetime.utcnow()
@@ -119,7 +119,7 @@ class Results(object):
             db.engine.execute("select 1") #INFO - If destination data source changes to oracle this will need to be select 1 from dual
         except DBAPIError as excp:
             if excp.connection_invalidated:
-                adp_pipeline_app.logger.debug(f"{self.log_entry_key} error connecting to db. connection invalidated - next call should work")
+                kpi_pipeline_app.logger.debug(f"{self.log_entry_key} error connecting to db. connection invalidated - next call should work")
         try:
             db.engine.execute(KpiResultsTblClass.__table__.insert(), self._original_results)
             db.session.commit()
