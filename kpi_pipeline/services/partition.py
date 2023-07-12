@@ -262,7 +262,7 @@ class Partition(object):
 
     @property
     def subpartition_name(self) -> Union[None, str]:
-        return self._sub_partition_name
+        return self._subpartition_name
 
 
     @property
