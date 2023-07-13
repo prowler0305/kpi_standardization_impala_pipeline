@@ -1,7 +1,7 @@
-from sqlalchemy import and_, func
+
 from sqlalchemy.ext.declarative import declarative_base
 from flask import current_app as kpi_pipeline_app
-from sqlalchemy.orm import Query
+
 
 from kpi_pipeline import db
 

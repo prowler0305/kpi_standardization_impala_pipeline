@@ -3,7 +3,7 @@ from collections import namedtuple
 from datetime import datetime
 
 from flask import current_app as kpi_pipeline_app
-from sqlalchemy.engine import MappingResult
+
 from sqlalchemy.exc import IntegrityError, DBAPIError, DatabaseError, OperationalError
 from typing import Union
 from kpi_pipeline import db

@@ -12,12 +12,12 @@ class Validation(object):
     results.
     """
 
-    def __init__(self, definition_pointer,log_entry_key: str):
+    def __init__(self, definition_pointer, log_entry_key: str):
         self.__def_inst = definition_pointer
         self._time_agg_thresholds = {"1M": 4, "5M": 4, "QH": 4, "HR": 4, "DY": 4, "WK": 12, "IW": 12, "MO": 40,
-                                    "YR": 380}
+                                     "YR": 380}
         self._log_entry_key = log_entry_key
-    
+
     @property
     def log_entry_key(self) -> Union[None, str]:
         return self._log_entry_key

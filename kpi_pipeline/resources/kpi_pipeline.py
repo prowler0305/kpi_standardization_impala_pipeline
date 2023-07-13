@@ -1,29 +1,17 @@
-import importlib
-import json
-from datetime import datetime, timedelta
-from dateutil.relativedelta import relativedelta
-import requests
-import sqlalchemy
 from flask import current_app as kpi_pipeline_app
 from flask_restful import Resource
-from requests.exceptions import ConnectionError
-from sqlalchemy.exc import IntegrityError, OperationalError, DatabaseError, DBAPIError
+
 import secrets
 import string
 import os
 
-from kpi_pipeline import db, kpi_config_dict
-from kpi_pipeline.common import Common
 from kpi_pipeline.core.definition import Definition
-from kpi_pipeline.core.validation import Validation
-from kpi_pipeline.exceptions import InvalidJsonFormat
+
 from kpi_pipeline.services.kpi_rest_api import KpiRestApi
-from kpi_pipeline.services.database_helpers import DatabaseHelper
+
 from kpi_pipeline.resources import kpi_oracle_pipeline_parser
 from kpi_pipeline.resources.errors import InternalServerError
 from kpi_pipeline.services.email import EmailServices
-from kpi_pipeline.services.partition import Partition
-from kpi_pipeline.services.results import Results
 
 
 class KpiPipeline(Resource):
@@ -56,10 +44,10 @@ class KpiPipeline(Resource):
         if not kpi_resp_tuple.return_code:
             raise InternalServerError
         kpi_id = self.get_args.get("kpi_id")
-        time_agg = self.get_args.get("time_agg").upper()            
-        key_length = int(os.getenv("INSTANCE_KEY_LENGTH","12"))
+        time_agg = self.get_args.get("time_agg").upper()
+        key_length = int(os.getenv("INSTANCE_KEY_LENGTH", "12"))
         instance_key = ''.join(secrets.choice(string.ascii_uppercase + string.digits + string.ascii_lowercase)
-              for i in range(key_length))
+                               for i in range(key_length))
         self.definition_instance = Definition(kpi_id, kpi_resp_tuple.kpi_resp_dict, time_agg, instance_key)
         if not self.definition_instance.build_connection_string():
             return InternalServerError
@@ -74,7 +62,7 @@ class KpiPipeline(Resource):
                         if not self.definition_instance.process_results():
                             # INFO: All results returned were discarded evaluate for "stuck"
                             self.definition_instance.evaluate_stuck()
-                        
+
             else:
                 raise InternalServerError
         else:

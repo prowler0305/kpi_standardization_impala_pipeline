@@ -25,7 +25,7 @@ def create_app() -> Manager:
     kpi_pipeline_app = Flask(__name__)
     kpi_pipeline_app.config.from_object(os.environ.get('app_env'))
     if os.environ.get("KPI_LOGGING_LEVEL") is not None:
-        kpi_pipeline_app.logger.setLevel(os.environ.get("KPI_LOGGING_LEVEL","INFO").upper())
+        kpi_pipeline_app.logger.setLevel(os.environ.get("KPI_LOGGING_LEVEL", "INFO").upper())
     if kpi_pipeline_app.debug:
         kpi_pipeline_app.logger.setLevel(logging.DEBUG)
 
@@ -47,7 +47,8 @@ def create_app() -> Manager:
     manager.add_command("db", MigrateCommand)
     if "runserver" in sys.argv:
         manager.add_command("runserver", Server(use_debugger=kpi_pipeline_app.config.get("DEBUG"),
-                                                threaded=kpi_pipeline_app.config.get('THREADED'), port=kpi_pipeline_app.config.get('PORT'),
+                                                threaded=kpi_pipeline_app.config.get('THREADED'),
+                                                port=kpi_pipeline_app.config.get('PORT'),
                                                 host=kpi_pipeline_app.config.get('HOST'),
                                                 use_reloader=kpi_pipeline_app.config.get('USE_RELOADER')))
         with kpi_pipeline_app.app_context():

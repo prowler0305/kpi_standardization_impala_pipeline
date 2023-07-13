@@ -1,18 +1,14 @@
-import ast
-import json
 import os
 from json import JSONDecodeError
 from typing import Union
 
 from flask import current_app as kpi_pipeline_app
-from sqlalchemy import create_engine, func, and_
-from sqlalchemy.exc import OperationalError, DatabaseError,StatementError
+from sqlalchemy import create_engine
+from sqlalchemy.exc import OperationalError, DatabaseError, StatementError
 from sqlalchemy.orm import scoped_session, sessionmaker, Query
 
-from kpi_pipeline import db
 from kpi_pipeline import src_scoped_sessions
-from kpi_pipeline.exceptions import InvalidJsonFormat, MethodologyTypeMissing
-from kpi_pipeline.services.results_database import KpiResults
+
 
 SCOPED_SESSION = None
 
@@ -49,21 +45,24 @@ class DatabaseHelper(object):
         global SCOPED_SESSION
         if SCOPED_SESSION is None:
             if connection_args is None:
-                if os.environ.get("POOL_LOGGING_LEVEL","INFO") == "DEBUG":
-                    db_engine = create_engine(connection_string,echo=False,echo_pool='debug')
+                if os.environ.get("POOL_LOGGING_LEVEL", "INFO") == "DEBUG":
+                    db_engine = create_engine(connection_string, echo=False, echo_pool='debug')
                 else:
                     db_engine = create_engine(connection_string)
             else:
                 if os.environ.get("app_env") == "config.DevelopmentConfig":
                     connection_args.pop("ca_cert")
-                if os.environ.get("POOL_LOGGING_LEVEL","INFO") == "DEBUG" :
-                    db_engine = create_engine(connection_string, connect_args=connection_args,echo=False,echo_pool='debug')
+                if os.environ.get("POOL_LOGGING_LEVEL", "INFO") == "DEBUG":
+                    db_engine = create_engine(connection_string, connect_args=connection_args, echo=False,
+                                              echo_pool='debug')
                 else:
                     db_engine = create_engine(connection_string, connect_args=connection_args)
             SCOPED_SESSION = scoped_session(sessionmaker(bind=db_engine))
         return SCOPED_SESSION()
+
     @staticmethod
-    def get_db_scoped_session(connection_id: str, connection_string: str, connection_args: dict = None) -> scoped_session:
+    def get_db_scoped_session(connection_id: str, connection_string: str,
+                              connection_args: dict = None) -> scoped_session:
         """
         Using sqlalchemy create a scoped session object via the sqlalchemy engine object created from a fully qualified
         connection string passed.
@@ -72,20 +71,24 @@ class DatabaseHelper(object):
         :param connection_string: Fully qualified connection string
         :return: scoped_session
         """
-        scoped_session_o = src_scoped_sessions.get_session(connection_id,connection_string,connection_args)    
+        scoped_session_o = src_scoped_sessions.get_session(connection_id, connection_string, connection_args)
         return scoped_session_o()
+
     @staticmethod
-    def run_query(query_obj: Query) -> Union[list, None]:
+    def run_query(query_obj: Query, log_entry_key: str) -> Union[list, None]:
         """
         Run the SQL statement contained in the SQLAlchemy Query() object.
+        :param log_entry_key:
         :param query_obj:
         :return:
         """
         try:
             return query_obj.all()
         except (OperationalError, DatabaseError) as qe:
-            kpi_pipeline_app.logger.error(f"Execution of query encountered the below exception. {str(qe)}")
+            kpi_pipeline_app.logger.error(
+                f"{log_entry_key}\tExecution of query encountered the below exception. {str(qe)}")
             return None
         except StatementError as qe:
-            kpi_pipeline_app.logger.error(f"{self.log_entry_key} \t\tStatement Error - Params->{qe.params} \n \t\tStatement: {qe.statement}")
+            kpi_pipeline_app.logger.error(
+                f"{log_entry_key}\tStatement Error - Params->{qe.params} \n \t\tStatement: {qe.statement}")
             return None

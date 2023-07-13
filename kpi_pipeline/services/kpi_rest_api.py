@@ -19,11 +19,13 @@ class KpiRestApi(object):
     Encapsulates integration of the KPI Rest API via configurations settings and methods for calling the different
     defined endpoints in the API.
     """
+
     def __init__(self):
         self.kpi_base = kpi_pipeline_app.config.get("KPI_REST_API_BASE_URL")
         self.kpi_api_session = requests.Session()
         self.num_retries = 5
-        self._retries = Retry(total=self.num_retries, backoff_factor=0.1, raise_on_status=True, status_forcelist=[500, 502, 503, 504])
+        self._retries = Retry(total=self.num_retries, backoff_factor=0.1, raise_on_status=True,
+                              status_forcelist=[500, 502, 503, 504])
         self.kpi_api_session.mount("https://", HTTPAdapter(max_retries=self._retries))
 
         self.retry_err_msg = f"Oracle Pipeline has exceeded max retries ({self.num_retries}) to KPI REST API"
@@ -74,7 +76,7 @@ class KpiRestApi(object):
             kpi_pipeline_app.logger.exception(
                 f"Could not connect to KPI REST API at URL: {requested_url}")
             raise ce
-            
+
     def _post_request(self, requested_url: str, post_body_payload: dict) -> Response:
         """
         Executes an HTTP POST Request to the URL provided using the kpi_api_session HTTP request adapter. If certain
@@ -96,7 +98,7 @@ class KpiRestApi(object):
         except ConnectionError as ce:
             kpi_pipeline_app.logger.exception(
                 f"Could not connect to KPI REST API at URL: {requested_url}")
-            raise ce            
+            raise ce
 
     def get_kpi(self, kpi_id: int) -> namedtuple:
         """
@@ -153,11 +155,11 @@ class KpiRestApi(object):
                 f"Could not update kpi_id: {update_payload.get('kpi_id')} | with kpi_time_agg_json: {update_payload['kpi_time_agg_json']}")
             Common.create_email(self.conn_err_msg, self.maintainers, "")
             return kpi_api_resp_tuple(False, None)
-      
+
     def add_measurement(self, add_payload: dict) -> namedtuple:
         """
         Call the '/kpi' endpoint of the KPI REST API for a given `kpi_id` using an HTTP PUT
-        :param update_payload: dictionary of parameters to put into the PUT body of the Request
+        :param add_payload: dictionary of parameters to put into the PUT body of the Request
         :return: :return: NamedTuple object with overall return code and Response object
         """
         kpi_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "kpi_api_resp"])
@@ -171,12 +173,13 @@ class KpiRestApi(object):
                 return kpi_api_resp_tuple(False, add_resp)
 
         except RetryError:
-            kpi_pipeline_app.logger.error(f"Adding measurement for KPI: {add_payload.get('kpi_id')} failed after multiple retries")
+            kpi_pipeline_app.logger.error(
+                f"Adding measurement for KPI: {add_payload.get('kpi_id')} failed after multiple retries")
             Common.create_email(self.retry_err_msg, self.maintainers, "")
             return kpi_api_resp_tuple(False, None)
         except ConnectionError:
             kpi_pipeline_app.logger.error(
                 f"Could not add measurements for kpi_id: {add_payload.get('kpi_id')} | with time_aggregation: {add_payload.get('time_aggregation')} instance_id: "
-                f"{add_payload.get('instance_id')} measurement_name: {add_payload.get('measurement_name')} measurement_value: {add_payload.get('measurement_value')}" )
+                f"{add_payload.get('instance_id')} measurement_name: {add_payload.get('measurement_name')} measurement_value: {add_payload.get('measurement_value')}")
             Common.create_email(self.conn_err_msg, self.maintainers, "")
             return kpi_api_resp_tuple(False, None)

@@ -3,13 +3,12 @@ from json import JSONDecodeError
 from flask import current_app as kpi_pipeline_app
 from kpi_pipeline.exceptions import InvalidJsonFormat
 from kpi_pipeline.services.email import EmailServices
-#from kpi_pipeline.services.kpi_rest_api import KpiRestApi 
+
 
 class Common(object):
     """
 
     """
-    #KPI_REST_API = KpiRestApi()
 
     @staticmethod
     def json_to_dict(json_string: str, source_string_name: str) -> dict:

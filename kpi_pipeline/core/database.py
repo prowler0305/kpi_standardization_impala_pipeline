@@ -4,7 +4,6 @@ import re
 from collections import namedtuple
 from datetime import datetime
 from typing import Union, NoReturn
-import traceback
 
 from flask import current_app as kpi_pipeline_app
 from sqlalchemy import func, and_, text
@@ -12,30 +11,32 @@ from sqlalchemy.exc import OperationalError, DatabaseError, DBAPIError, Statemen
 from sqlalchemy.orm import Query
 
 from kpi_pipeline import db
-from kpi_pipeline import src_scoped_sessions
-from kpi_pipeline.common import Common
-from kpi_pipeline.exceptions import WriteAttributeError, RetrieveSourceDataError
+from kpi_pipeline import kpi_config_dict
+from kpi_pipeline.exceptions import WriteAttributeError
 from kpi_pipeline.services.database_helpers import DatabaseHelper
 from kpi_pipeline.services.partition import Partition
 from kpi_pipeline.services.results_database import KpiResults
+from kpi_pipeline.services.kpi_measurements import KpiMeasurements
+
 
 class Database(object):
     """
     Encapsulates method and attributes needed for Database interaction with processing a KPI ID.
     """
-    def __init__(self, log_entry_key: str, kpi_measurement: object):
+
+    def __init__(self, log_entry_key: str, kpi_measurement: KpiMeasurements):
         self._connection_string = None
         self._sql_obj = None
         self.__partition_instance = None
         self._request_pool = None
         self._log_entry_key = log_entry_key
         self._db_session = None
-        self._kpi_measurement = kpi_measurement
+        self._kpi_measurement: KpiMeasurements = kpi_measurement
 
     @property
     def log_entry_key(self) -> Union[None, str]:
         return self._log_entry_key
-    
+
     @property
     def partition_instance(self) -> Union[None, Partition]:
         return self.__partition_instance
@@ -56,7 +57,8 @@ class Database(object):
         :return:
         """
         self.__partition_instance = Partition(sqlalchemy_db_instance=db, partition_value=time_agg,
-                                              starting_date_time=starting_date_time, num_of_days=num_of_days, log_entry_key = self.log_entry_key)
+                                              starting_date_time=starting_date_time, number_of_days=num_of_days,
+                                              log_entry_key=self.log_entry_key)
 
     @property
     def connection_string(self) -> Union[None, str]:
@@ -79,7 +81,8 @@ class Database(object):
         for conn_var in ast.literal_eval(connection_type_dict.get("conn_variable_list")):
             if conn_var == "USER_ENV":
                 url_template_params.append(connection_def_dict.get(conn_var.lower()))
-                url_template_params.append(os.environ.get(connection_def_dict.get(conn_var.lower())))  # TODO: can't do lower() on the password.
+                url_template_params.append(os.environ.get(
+                    connection_def_dict.get(conn_var.lower())))  # TODO: can't do lower() on the password.
 
             else:
                 url_template_params.append(connection_def_dict.get(conn_var.lower()))
@@ -163,8 +166,9 @@ class Database(object):
         else:
             self._sql_obj = not_found_list
         return rc
-    
-    def retrieve_data(self, connection_id: str, connection_type_params_dict: dict = None,connection_def_dict: dict = None) -> namedtuple:
+
+    def retrieve_data(self, connection_id: str, connection_type_params_dict: dict = None,
+                      connection_def_dict: dict = None) -> namedtuple:
         """
         Executes the SQL string object using the connection string to retrieve the KPI data from the defined source.
         :param: connection_type_params_dict: Dictionary of additional connection arguments to use establishing a DB
@@ -175,19 +179,21 @@ class Database(object):
                     -(Number of results): number of rows returned (i.e. len())
                     -(fetch_duration): Time in total_seconds() it took to execute the SQL statement
         """
-        source_data_tuple = namedtuple("SourceDataRetrieval", ["results_obj", "num_rows", "fetch_duration","retrieve_success"])
+        source_data_tuple = namedtuple("SourceDataRetrieval",
+                                       ["results_obj", "num_rows", "fetch_duration", "retrieve_success"])
         kpi_pipeline_app.logger.debug(f"{self.log_entry_key} database.py retrieve_data method started.")
         if connection_type_params_dict is not None:
-            source_db_session = DatabaseHelper.get_db_scoped_session(connection_id = connection_id,
+            source_db_session = DatabaseHelper.get_db_scoped_session(connection_id=connection_id,
                                                                      connection_string=self.connection_string,
-                                                                     connection_args=connection_type_params_dict.get("connect_args"))
+                                                                     connection_args=connection_type_params_dict.get(
+                                                                         "connect_args"))
         else:
-            source_db_session = DatabaseHelper.get_db_scoped_session(connection_id = connection_id,
+            source_db_session = DatabaseHelper.get_db_scoped_session(connection_id=connection_id,
                                                                      connection_string=self.connection_string)
         kpi_pipeline_app.logger.debug(f"{self.log_entry_key} database.py source_db_session is available.")
         start_retrieve_time = datetime.utcnow()
         with source_db_session as db_session:
-            if isinstance(connection_def_dict,dict):
+            if isinstance(connection_def_dict, dict):
                 cursor_configuration_dict = connection_def_dict.get("cursor_configuration")
             else:
                 cursor_configuration_dict = None
@@ -198,75 +204,86 @@ class Database(object):
             start_exec_time = datetime.utcnow()
             measurement_name = "Source Query Execution Duration"
             try:
-                result = db_session.execute(q)                
+                result = db_session.execute(q)
             except OperationalError as qe:
                 invalidate_error_matches = ["Disk I/O error", "No such file or directory"]
                 if 'minimum memory reservation' in repr(qe):
-                    kpi_pipeline_app.logger.error(f"{self.log_entry_key} Admission Control error for query, will retry next task run.")
-                    return source_data_tuple (qe, None , None, False)
+                    kpi_pipeline_app.logger.error(
+                        f"{self.log_entry_key} Admission Control error for query, will retry next task run.")
+                    return source_data_tuple(qe, None, None, False)
                 elif any(match in repr(qe) for match in invalidate_error_matches):
                     strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
-                    tableName = re.search(strPattern,str(qe)).groups(1)[0]
-                    kpi_pipeline_app.logger.error(f"{self.log_entry_key} I/O Error in table {tableName} Attempting invalidate metadata")
+                    tableName = re.search(strPattern, str(qe)).groups(1)[0]
+                    kpi_pipeline_app.logger.error(
+                        f"{self.log_entry_key} I/O Error in table {tableName} Attempting invalidate metadata")
                     measurement_name = "Secondary Source Query Execution Duration"
                     try:
                         db_session.execute(f"invalidate metadata {tableName}")
-                    except (OperationalError,DatabaseError,DBAPIError) as err:
-                        kpi_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
-                        return source_data_tuple(results_obj=err,num_rows=None,fetch_duration=None,retrieve_success=False)                  
+                    except (OperationalError, DatabaseError, DBAPIError) as err:
+                        kpi_pipeline_app.logger.error(
+                            f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
+                        return source_data_tuple(results_obj=err, num_rows=None, fetch_duration=None,
+                                                 retrieve_success=False)
                     start_exec_time = datetime.utcnow()
                     try:
-                        result = db_session.execute(q)               
+                        result = db_session.execute(q)
                     except (OperationalError, DatabaseError, DBAPIError) as err1:
-                        kpi_pipeline_app.logger.error(f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")
-                        return source_data_tuple(results_obj=err1,num_rows=None,fetch_duration=None,retrieve_success=False)
+                        kpi_pipeline_app.logger.error(
+                            f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")
+                        return source_data_tuple(results_obj=err1, num_rows=None, fetch_duration=None,
+                                                 retrieve_success=False)
             except DatabaseError as qe:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} DatabaseError occurred retrieving source data.\n")
-                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
             except DBAPIError as qe:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} DBAPIError occurred retrieving source data.\n")
-                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
             except TimeoutError as qe:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} TimeoutError occurred retrieving source data.\n")
-                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
             except StatementError as qe:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error ")
-                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False) 
+                return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
             except Exception as qe:
-                kpi_pipeline_app.logger.error(f"{self.log_entry_key} Previously unidentified error type {type(qe)} having ExceptionName {type(qe).__name__} occured executing query for source data.\n{str(qe)}")
-                kpi_pipeline_app.logger.error(f"{self.log_entry_key} db_session attributes: {dir(db_session)}") 
-                return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                kpi_pipeline_app.logger.error(
+                    f"{self.log_entry_key} Previously unidentified error type {type(qe)} having ExceptionName {type(qe).__name__} occured executing query for source data.\n{str(qe)}")
+                kpi_pipeline_app.logger.error(f"{self.log_entry_key} db_session attributes: {dir(db_session)}")
+                return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
             exec_duration = (datetime.utcnow() - start_exec_time).total_seconds()
-            kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {exec_duration} seconds.")
+            kpi_pipeline_app.logger.debug(
+                f"{self.log_entry_key} Execution of query completed in {exec_duration} seconds.")
             self._kpi_measurement.add(measurement_name, exec_duration, 'Duration')
             if 'result' in locals() or 'result' in globals():
                 start_fetch_time = datetime.utcnow()
-                try:        
+                try:
                     results_fetched = result.mappings().all()
                 except DatabaseError as qe:
                     kpi_pipeline_app.logger.error(f"{self.log_entry_key} DatabaseError occurred fetching source data.")
-                    return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                    return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
                 except DBAPIError as qe:
                     kpi_pipeline_app.logger.error(f"{self.log_entry_key} DBAPIError occurred fetching source data.")
-                    return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                    return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
                 except TimeoutError as qe:
                     kpi_pipeline_app.logger.error(f"{self.log_entry_key} TimeoutError occurred fetching source data.")
-                    return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)            
+                    return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
                 except StatementError as qe:
                     kpi_pipeline_app.logger.error(f"{self.log_entry_key} Statement Error fetching source data ")
-                    return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
+                    return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
                 except Exception as qe:
-                    kpi_pipeline_app.logger.error(f"{self.log_entry_key} Uncaught error type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
-                    return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)    
+                    kpi_pipeline_app.logger.error(
+                        f"{self.log_entry_key} Uncaught error type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
+                    return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
-                kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
+                kpi_pipeline_app.logger.debug(
+                    f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
                 self._kpi_measurement.add('Source Result Fetch Duration', fetch_duration, 'Duration')
                 self._kpi_measurement.add('Source Result Fetch Records', len(results_fetched), 'Record Count')
                 retrieve_duration = (datetime.utcnow() - start_retrieve_time).total_seconds()
             else:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
-                return source_data_tuple(results_obj = None,num_rows=None,fetch_duration=None,retrieve_success=False)
-        return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched), fetch_duration=retrieve_duration,retrieve_success=True)
+                return source_data_tuple(results_obj=None, num_rows=None, fetch_duration=None, retrieve_success=False)
+        return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched),
+                                 fetch_duration=retrieve_duration, retrieve_success=True)
 
     @staticmethod
     def kpi_group_lower_limit_query(kpi_def_time_agg: str, kpi_def_id: int, kpi_def_time_agg_dict: dict) -> Query:
