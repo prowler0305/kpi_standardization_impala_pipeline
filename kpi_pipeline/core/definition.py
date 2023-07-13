@@ -328,8 +328,8 @@ class Definition(object):
                 if not "retrying" in (str(retrieved_results.results_obj)):
                     Common.create_email(email_subj, to_address, body_content)
                 return False
-            #self._kpi_measurements.add('Overall Retrieve Results Duration',retrieve_duration,'Duration')
-            #self._kpi_measurements.add('Overall Retrieve Record Count Returned',retrieved_results.num_rows,'Record Count')
+            self._kpi_measurements.add('Overall Retrieve Results Duration',retrieve_duration,'Duration')
+            self._kpi_measurements.add('Overall Retrieve Record Count Returned',retrieved_results.num_rows,'Record Count')
             if retrieved_results.num_rows > 0:
                 kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
                 self.__results_instance = Results(results_tuple=retrieved_results, time_agg=self.time_agg,log_entry_key = self.log_entry_key)
@@ -372,8 +372,11 @@ class Definition(object):
                                                                                         self.kpi_def.get("kpi_id"),
                                                                                         self.kpi_time_agg_dict)
         if self.enable_sql_logging:
-            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  \n max_kpi_group_date_query: {str(max_kpi_group_date_query)}")                                                                       
+            kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  \n max_kpi_group_date_query: {str(max_kpi_group_date_query)}")
+        getmaxgroupdate_start = datetime.utcnow()
         self._max_kpi_group_date_rows_list = DatabaseHelper.run_query(max_kpi_group_date_query)
+        retrieve_duration = (datetime.utcnow() - getmaxgroupdate_start).total_seconds()
+        self._kpi_measurements.add('Max Previously written GroupDates Results Duration', retrieve_duration, 'Duration')
         if self.max_kpi_group_date_rows_list is None:
             kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Problem retrieving max KPI group values from kpi_results table BEFORE table update.")
@@ -395,8 +398,8 @@ class Definition(object):
         start_prep_time = datetime.utcnow()
         setattr(self, "max_kpi_group_date_after_update_dict", self.__results_instance.prep_results(self.max_kpi_group_date_rows_list))
         prep_duration = (datetime.utcnow() - start_prep_time).total_seconds()
-        #self._kpi_measurements.add('Results Prep Duration',prep_duration,'Duration')
-        #self._kpi_measurements.add('Results Prep Record Count Returned',len(self.__results_instance.original_results),'Record Count')
+        self._kpi_measurements.add('Results Prep Duration', prep_duration, 'Duration')
+        self._kpi_measurements.add('Results Prep Record Count Returned', len(self.__results_instance.original_results), 'Record Count')
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:

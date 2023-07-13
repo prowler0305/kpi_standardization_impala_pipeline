@@ -23,7 +23,7 @@ class Database(object):
     """
     Encapsulates method and attributes needed for Database interaction with processing a KPI ID.
     """
-    def __init__(self,log_entry_key: str,kpi_measurement: object):
+    def __init__(self, log_entry_key: str, kpi_measurement: object):
         self._connection_string = None
         self._sql_obj = None
         self.__partition_instance = None
@@ -33,7 +33,7 @@ class Database(object):
         self._kpi_measurement = kpi_measurement
 
     @property
-    def log_entry_key(self) -> Union[None,str]:
+    def log_entry_key(self) -> Union[None, str]:
         return self._log_entry_key
     
     @property
@@ -55,7 +55,7 @@ class Database(object):
         :param num_of_days:
         :return:
         """
-        self.__partition_instance = Partition(sqlalchemy_db_instance=db, time_agg=time_agg,
+        self.__partition_instance = Partition(sqlalchemy_db_instance=db, partition_value=time_agg,
                                               starting_date_time=starting_date_time, num_of_days=num_of_days, log_entry_key = self.log_entry_key)
 
     @property
@@ -238,7 +238,7 @@ class Database(object):
                 return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)
             exec_duration = (datetime.utcnow() - start_exec_time).total_seconds()
             kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Execution of query completed in {exec_duration} seconds.")
-            self._kpi_measurement.add(measurement_name,exec_duration,'Duration')
+            self._kpi_measurement.add(measurement_name, exec_duration, 'Duration')
             if 'result' in locals() or 'result' in globals():
                 start_fetch_time = datetime.utcnow()
                 try:        
@@ -260,8 +260,8 @@ class Database(object):
                     return source_data_tuple(results_obj=qe,num_rows=None,fetch_duration=None,retrieve_success=False)    
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
                 kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
-                #self._kpi_measurement.add('Source Result Fetch Duration',fetch_duration,'Duration')                
-                #self._kpi_measurement.add('Source Result Fetch Records',len(results_fetched),'Record Count')
+                self._kpi_measurement.add('Source Result Fetch Duration', fetch_duration, 'Duration')
+                self._kpi_measurement.add('Source Result Fetch Records', len(results_fetched), 'Record Count')
                 retrieve_duration = (datetime.utcnow() - start_retrieve_time).total_seconds()
             else:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
