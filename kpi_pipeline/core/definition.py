@@ -159,7 +159,7 @@ class Definition(object):
         self._kpi_time_agg_dict = value
 
     @property
-    def connection_string(self):
+    def connection_string(self) -> str:
         return self.__database_instance.connection_string
 
     @property
@@ -167,7 +167,7 @@ class Definition(object):
         return datetime.strptime(self.kpi_time_agg_dict.get(self.time_agg).get("T_LAST_RUN_UTC"), "%Y-%m-%d %H:%M:%S")
 
     @property
-    def pull_window_end(self):
+    def pull_window_end(self) -> datetime:
         return self._pull_window_end
 
     @pull_window_end.setter
@@ -175,7 +175,7 @@ class Definition(object):
         self._pull_window_end = value
     
     @property
-    def enable_sql_logging(self):
+    def enable_sql_logging(self) -> bool:
         return self._enable_sql_logging
     
     @enable_sql_logging.setter
@@ -183,7 +183,7 @@ class Definition(object):
         self._enable_sql_logging = value
 
     @property
-    def send_auto_advance_email(self):
+    def send_auto_advance_email(self) -> bool:
         return self._send_auto_advance_email
     
     @send_auto_advance_email.setter
@@ -191,7 +191,7 @@ class Definition(object):
         self._send_auto_advance_email = value
         
     @property
-    def validation_instance(self):
+    def validation_instance(self) -> Validation:
         return self.__validation_instance
 
     @validation_instance.setter
@@ -354,7 +354,7 @@ class Definition(object):
             return False
 
     @property
-    def max_kpi_group_date_rows_list(self):
+    def max_kpi_group_date_rows_list(self) -> Union[list, None]:
         return self._max_kpi_group_date_rows_list
 
     @max_kpi_group_date_rows_list.setter
@@ -479,8 +479,7 @@ class Definition(object):
                 else:
                     kpi_pipeline_app.logger.warning(
                         f"{self.log_entry_key}  No new data could be curated for this kpi. | "
-                        f"The last_run_datetime: {last_run_datetime_after_update_min} after update was "
-                        f"not greater than the starting last_run_datetime: {self.last_run_datetime}.")
+                        f"The starting last_run_datetime: {self.last_run_datetime}.")
                     if self.enable_sql_logging:
                         kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                     return False
