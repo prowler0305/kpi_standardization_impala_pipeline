@@ -1,11 +1,11 @@
 from sqlalchemy import and_, func
 from sqlalchemy.ext.declarative import declarative_base
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 from sqlalchemy.orm import Query
 
-from adp_pipeline import db
+from kpi_pipeline import db
 
-with adp_pipeline_app.app_context():
+with kpi_pipeline_app.app_context():
     Base = declarative_base()
     Base.metadata.reflect(db.engine)
 
@@ -46,7 +46,7 @@ class KpiResultsQh(Base):
     __table_args__ = BaseDatabase.table_args_dict
 
 
-# @architect.install('partition', type='range', subtype='date', constraint='day', column='date_time_utc', db=adp_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"))
+# @architect.install('partition', type='range', subtype='date', constraint='day', column='date_time_utc', db=kpi_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"))
 class KpiResultsHr(Base):
     """
 

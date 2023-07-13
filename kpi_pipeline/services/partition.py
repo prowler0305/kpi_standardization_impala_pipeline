@@ -4,7 +4,7 @@ from typing import Union
 import psycopg2
 import sqlalchemy
 from dateutil.relativedelta import relativedelta
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 from flask_sqlalchemy import SQLAlchemy
 from psycopg2 import ProgrammingError, OperationalError
 from psycopg2 import errors
@@ -80,7 +80,7 @@ class Partition(object):
 
         :return:
         """
-        # adp_pipeline_app.logger.info(f"KPI Results Sub Partition table tried to find: {self.sub_part_tbl_name}")
+        # kpi_pipeline_app.logger.info(f"KPI Results Sub Partition table tried to find: {self.sub_part_tbl_name}")
         return self.db.engine.has_table(self.sub_part_tbl_name)
 
     def create_partition(self) -> bool:
@@ -111,15 +111,15 @@ class Partition(object):
         to_date = sub_part_date + self.add_to_date
         to_date_string = to_date.strftime('%Y-%m-%d %H:%M:%S')
         ddl = f"CREATE TABLE {self.sub_part_tbl_name} PARTITION OF {self.parent_table_name} FOR VALUES FROM('{from_date_string}') TO('{to_date_string}')"
-        adp_pipeline_app.logger.info(f"{self.log_entry_key} Create DDL statement: {ddl}")
-        con = psycopg2.connect(adp_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"),
-                               options=f"-c statement_timeout={adp_pipeline_app.config.get('PARTITION_TIMEOUT_MS')}")
+        kpi_pipeline_app.logger.info(f"{self.log_entry_key} Create DDL statement: {ddl}")
+        con = psycopg2.connect(kpi_pipeline_app.config.get("SQLALCHEMY_DATABASE_URI"),
+                               options=f"-c statement_timeout={kpi_pipeline_app.config.get('PARTITION_TIMEOUT_MS')}")
         try:
             cursor = con.cursor()
             cursor.execute(ddl)
             con.commit()
         except InvalidObjectDefinition or ProgrammingError or OperationalError:
-            adp_pipeline_app.logger.exception(f"{self.log_entry_key} Partition could not be created for {self.sub_part_tbl_name} with DDL: {ddl}")
+            kpi_pipeline_app.logger.exception(f"{self.log_entry_key} Partition could not be created for {self.sub_part_tbl_name} with DDL: {ddl}")
             con.rollback()
             con.close()
             return False

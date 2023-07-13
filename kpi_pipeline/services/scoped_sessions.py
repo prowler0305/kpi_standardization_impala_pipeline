@@ -1,12 +1,6 @@
 import os
-
-from flask import current_app as adp_pipeline_app
-from sqlalchemy.orm import scoped_session, sessionmaker, Query
-from sqlalchemy import create_engine, func, and_
-from sqlalchemy.exc import OperationalError, DatabaseError,StatementError
-
-
-
+from sqlalchemy.orm import scoped_session, sessionmaker
+from sqlalchemy import create_engine
 
 class SCOPED_SESSIONS(object):
     def __init__(self):
@@ -14,6 +8,7 @@ class SCOPED_SESSIONS(object):
         Provides app global Scoped Session dictionary and helpers
         """
         self.sessions = {}
+
     def get_session(self,connection_id: str, connection_string: str, connection_args: dict = None) -> scoped_session:
         if connection_id in self.sessions.keys():
             return self.sessions.get(connection_id)

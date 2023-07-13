@@ -13,10 +13,10 @@
     value: ${DB_PORT}
   - name: db_name
     value: ${DB_NAME}
-  - name: adp_api_url
-    value: ${ADP_API_URL}
-  - name: adp_platform_config_file
-    value: ${ADP_PLATFORM_CONFIG_FILE}
+  - name: kpi_api_url
+    value: ${KPI_API_URL}
+  - name: kpi_platform_config_file
+    value: ${KPI_PLATFORM_CONFIG_FILE}
   - name: KEYTAB_FILE
     value: ${KEYTAB_FILE}
   - name: KEYTAB_PRINCIPLE
@@ -51,7 +51,7 @@
 - op: add
   path: /objects/0/spec/template/spec/containers/0/volumeMounts
   value:
-  - mountPath: /opt/adp_pipeline_config_files
+  - mountPath: /opt/kpi_pipeline_config_files
     name: ${APP_NAME}-config-files
     readOnly: true
   - mountPath: /mnt
@@ -65,7 +65,7 @@
   path: /objects/0/spec/template/spec/volumes
   value:
   - configMap:
-      name: adp-pipeline-config
+      name: kpi-pipeline-config
     name: ${APP_NAME}-config-files
   - configMap:
       name: krb5-config
@@ -108,16 +108,16 @@
 - op: add
   path: /parameters/-
   value:
-    description: ADP_API_URL
-    displayName: ADP_API_URL
-    name: ADP_API_URL
+    description: KPI_API_URL
+    displayName: KPI_API_URL
+    name: KPI_API_URL
     required: true
 - op: add
   path: /parameters/-
   value:
-    description: ADP_PLATFORM_CONFIG_FILE
-    displayName: ADP_PLATFORM_CONFIG_FILE
-    name: ADP_PLATFORM_CONFIG_FILE
+    description: KPI_PLATFORM_CONFIG_FILE
+    displayName: KPI_PLATFORM_CONFIG_FILE
+    name: KPI_PLATFORM_CONFIG_FILE
     required: true
 - op: add
   path: /parameters/-
@@ -130,7 +130,7 @@
   path: /parameters/-
   value:
     description: Overrides the initial size of the SQlAlchemy ConnectionPool when
-      ADP pipeline API starts up.
+      KPI pipeline API starts up.
     displayName: RESULTS_POOL_SIZE
     name: RESULTS_POOL_SIZE
 - op: add

@@ -2,12 +2,11 @@ import importlib
 from collections import namedtuple
 from datetime import datetime
 
-from flask import current_app as adp_pipeline_app
-from sqlalchemy.engine import MappingResult
+from flask import current_app as kpi_pipeline_app
 from sqlalchemy.exc import IntegrityError, DBAPIError, DatabaseError, OperationalError
 from typing import Union
-from adp_pipeline import db
-from adp_pipeline.exceptions import WriteAttributeError
+from kpi_pipeline import db
+from kpi_pipeline.exceptions import WriteAttributeError
 
 
 class Results(object):
@@ -20,9 +19,9 @@ class Results(object):
         self._log_entry_key = log_entry_key
 
     @property
-    def log_entry_key(self)  -> Union[None, str]:
+    def log_entry_key(self) -> Union[None, str]:
         return self._log_entry_key
-        
+
     @property
     def results_tuple(self):
         return self._results_tuple
@@ -34,11 +33,11 @@ class Results(object):
     @property
     def inserted_tuple(self):
         return self._inserted_tuple
-    
+
     @property
     def original_results(self):
         return self._original_results
-    
+
     @property
     def rows_fetched(self):
         return self._rows_fetched
@@ -59,7 +58,8 @@ class Results(object):
         for i in range(len(self._original_results) - 1, -1, -1):
             if kpi_group_date_dict.get(self._original_results[i].kpi_group) is None:
                 kpi_group_date_dict[self._original_results[i].kpi_group] = self._original_results[i].date_time_utc
-            elif self._original_results[i].date_time_utc >= kpi_group_date_dict.get(self._original_results[i].kpi_group):
+            elif self._original_results[i].date_time_utc >= kpi_group_date_dict.get(
+                    self._original_results[i].kpi_group):
                 kpi_group_date_dict[self._original_results[i].kpi_group] = self._original_results[i].date_time_utc
             else:
                 pass
@@ -87,7 +87,8 @@ class Results(object):
             for i in range(len(self._original_results) - 1, -1, -1):
                 if kpi_group_date_dict.get(self._original_results[i].kpi_group) is None:
                     kpi_group_date_dict[self._original_results[i].kpi_group] = self._original_results[i].date_time_utc
-                elif self._original_results[i].date_time_utc >= kpi_group_date_dict.get(self._original_results[i].kpi_group):
+                elif self._original_results[i].date_time_utc >= kpi_group_date_dict.get(
+                        self._original_results[i].kpi_group):
                     kpi_group_date_dict[self._original_results[i].kpi_group] = self._original_results[i].date_time_utc
                 else:
                     pass
@@ -111,22 +112,25 @@ class Results(object):
         """
         insert_excp = None
         insert_data_tuple = namedtuple("InsertCuratedData", ["return_code", "insert_duration", "except_obj"])
-        kpi_results_module = importlib.import_module(f"adp_pipeline.services.results_database")
+        kpi_results_module = importlib.import_module(f"kpi_pipeline.services.results_database")
         KpiResultsTblClass = getattr(kpi_results_module,
                                      f"KpiResults{self.time_agg[:1].upper() + self.time_agg[1:].lower()}")
         start_insert_time = datetime.utcnow()
         try:
-            db.engine.execute("select 1") #INFO - If destination data source changes to oracle this will need to be select 1 from dual
+            db.engine.execute(
+                "select 1")  # INFO - If destination data source changes to oracle this will need to be select 1 from dual
         except DBAPIError as excp:
             if excp.connection_invalidated:
-                adp_pipeline_app.logger.debug(f"{self.log_entry_key} error connecting to db. connection invalidated - next call should work")
+                kpi_pipeline_app.logger.debug(
+                    f"{self.log_entry_key} error connecting to db. connection invalidated - next call should work")
         try:
             db.engine.execute(KpiResultsTblClass.__table__.insert(), self._original_results)
             db.session.commit()
             rc = True
         except (OperationalError, DatabaseError, DBAPIError, IntegrityError, TypeError) as excp:
             rc = False
-            insert_excp=excp
+            insert_excp = excp
         insert_duration = datetime.utcnow() - start_insert_time
-        self._inserted_tuple = insert_data_tuple(return_code=rc, insert_duration = insert_duration, except_obj = insert_excp)
+        self._inserted_tuple = insert_data_tuple(return_code=rc, insert_duration=insert_duration,
+                                                 except_obj=insert_excp)
         return

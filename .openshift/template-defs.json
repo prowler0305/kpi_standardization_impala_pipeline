@@ -3,9 +3,9 @@
         {
             "patchFile": "kpi-impala-pipeline_kustomize.patch",
             "params": {
-                "CPU_LIMIT": "1000m",
+                "CPU_LIMIT": "1300m",
                 "CPU_REQ": "300m",
-                "MEM_LIMIT": "4100Mi",
+                "MEM_LIMIT": "7100Mi",
                 "MEM_REQ": "2000Mi",
                 "REPLICAS": "1",
                 "ORGANIZATION": "Security Applications Analytics Automation",
@@ -34,12 +34,12 @@
             "dev": {
                 "params": {
                     "DB_NAME": "adp_platform_dev",
-                    "ADP_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
+                    "KPI_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
                     "KPI_LOGGING_LEVEL": "INFO",
-                    "REPLICAS": "4",
-                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "REPLICAS": "1",
+                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "60s"
+                    "ROUTE_TIMEOUT": "45s"
                 }
             },
             "prod": {
@@ -53,10 +53,10 @@
             "qa": {
                 "params": {
                     "DB_NAME": "adp_platform_dev",
-                    "ADP_API_URL": "https://kpi-api-qa.apps.engocp-np.uscc.com/api/v1",
-                    "REPLICAS": "9",
+                    "KPI_API_URL": "https://kpi-api-qa.apps.engocp-np.uscc.com/api/v1",
+                    "REPLICAS": "7",
                     "KPI_LOGGING_LEVEL": "INFO",
-                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-qa.apps.engocp-np.uscc.com",
                     "ROUTE_TIMEOUT": "45s"
                 }
@@ -64,16 +64,16 @@
             "uat": {
                 "params": {
                     "DB_NAME": "kpi_platform_uat",
-                    "ADP_API_URL": "https://kpi-api-uat.apps.engocp-np.uscc.com/api/v1",
-                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "KPI_API_URL": "https://kpi-api-uat.apps.engocp-np.uscc.com/api/v1",
+                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-uat.apps.engocp-np.uscc.com"
                 }
             },
             "stg": {
                 "params": {
                     "DB_NAME": "adp_platform_stg",
-                    "ADP_API_URL": "https://kpi-api-stg.apps.engocp-np.uscc.com/api/v1",
-                    "ADP_PLATFORM_CONFIG_FILE": "/opt/adp_pipeline_config_files/adp_platform_config_file",
+                    "KPI_API_URL": "https://kpi-api-stg.apps.engocp-np.uscc.com/api/v1",
+                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-stg.apps.engocp-np.uscc.com"
                 }
             }

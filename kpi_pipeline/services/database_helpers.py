@@ -4,15 +4,15 @@ import os
 from json import JSONDecodeError
 from typing import Union
 
-from flask import current_app as adp_pipeline_app
+from flask import current_app as kpi_pipeline_app
 from sqlalchemy import create_engine, func, and_
 from sqlalchemy.exc import OperationalError, DatabaseError,StatementError
 from sqlalchemy.orm import scoped_session, sessionmaker, Query
 
-from adp_pipeline import db
-from adp_pipeline import src_scoped_sessions
-from adp_pipeline.exceptions import InvalidJsonFormat, MethodologyTypeMissing
-from adp_pipeline.services.results_database import KpiResults
+from kpi_pipeline import db
+from kpi_pipeline import src_scoped_sessions
+from kpi_pipeline.exceptions import InvalidJsonFormat, MethodologyTypeMissing
+from kpi_pipeline.services.results_database import KpiResults
 
 SCOPED_SESSION = None
 
@@ -75,7 +75,7 @@ class DatabaseHelper(object):
         scoped_session_o = src_scoped_sessions.get_session(connection_id,connection_string,connection_args)    
         return scoped_session_o()
     @staticmethod
-    def run_query(query_obj: Query) -> Union[list, None]:
+    def run_query(query_obj: Query,log_entry_key: str) -> Union[list, None]:
         """
         Run the SQL statement contained in the SQLAlchemy Query() object.
         :param query_obj:
@@ -84,8 +84,8 @@ class DatabaseHelper(object):
         try:
             return query_obj.all()
         except (OperationalError, DatabaseError) as qe:
-            adp_pipeline_app.logger.error(f"Execution of query encountered the below exception. {str(qe)}")
+            kpi_pipeline_app.logger.error(f"Execution of query encountered the below exception. {str(qe)}")
             return None
         except StatementError as qe:
-            adp_pipeline_app.logger.error(f"{self.log_entry_key} \t\tStatement Error - Params->{qe.params} \n \t\tStatement: {qe.statement}")
+            kpi_pipeline_app.logger.error(f"{log_entry_key} \t\tStatement Error - Params->{qe.params} \n \t\tStatement: {qe.statement}")
             return None
