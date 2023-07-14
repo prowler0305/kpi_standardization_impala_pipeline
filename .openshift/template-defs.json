@@ -20,6 +20,7 @@
                 "KPI_LOGGING_LEVEL": "INFO",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
+                "BACKEND_DB_VENDOR": "postgres",
                 "ROUTE_TIMEOUT": "60s",
                 "RESULTS_POOL_TIMEOUT":"60",
                 "RESULTS_POOL_SIZE":"30",
@@ -33,6 +34,10 @@
             },
             "dev": {
                 "params": {
+                    "BACKEND_DB_VENDOR": "oracle",
+                    "ODB_SERVICE_NAME": "pwmdev_app",
+                    "ODB_HOST": "pwmdev.uscc.com",
+                    "ODB_PORT": "1521",
                     "DB_NAME": "kpi_platform_dev",
                     "KPI_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
                     "KPI_LOGGING_LEVEL": "INFO",
@@ -63,7 +68,7 @@
             },
             "uat": {
                 "params": {
-                    "DB_NAME": "kpi_platform_uat",
+                     "DB_NAME": "kpi_platform_uat",
                     "KPI_API_URL": "https://kpi-api-uat.apps.engocp-np.uscc.com/api/v1",
                     "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-uat.apps.engocp-np.uscc.com"

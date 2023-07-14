@@ -7,15 +7,23 @@
     value: '/usr/lib64/libtcmalloc_minimal.so.4'
   - name: app_env
     value: ${APP_ENV}
+  - name: backend_db_vendor
+    value: ${BACKEND_DB_VENDOR}
   - name: db_host
     value: ${DB_HOST}
   - name: db_port
     value: ${DB_PORT}
   - name: db_name
     value: ${DB_NAME}
-  - name: adp_api_url
+  - name: odb_host
+    value: ${ODB_HOST}
+  - name: odb_port
+    value: ${ODB_PORT}
+  - name: odb_service_name
+    value: ${ODB_SERVICE_NAME}
+  - name: kpi_api_url
     value: ${KPI_API_URL}
-  - name: adp_platform_config_file
+  - name: kpi_pipeline_config_files
     value: ${KPI_PLATFORM_CONFIG_FILE}
   - name: KEYTAB_FILE
     value: ${KEYTAB_FILE}
@@ -46,12 +54,12 @@
   path: /objects/0/spec/template/spec/containers/0/envFrom
   value:
   - secretRef:
-      name: adp-pipeline-secrets
+      name: kpi-pipeline-secrets
 
 - op: add
   path: /objects/0/spec/template/spec/containers/0/volumeMounts
   value:
-  - mountPath: /opt/adp_pipeline_config_files
+  - mountPath: /opt/kpi_pipeline_config_files
     name: ${APP_NAME}-config-files
     readOnly: true
   - mountPath: /mnt
@@ -65,7 +73,7 @@
   path: /objects/0/spec/template/spec/volumes
   value:
   - configMap:
-      name: adp-pipeline-config
+      name: kpi-pipeline-config
     name: ${APP_NAME}-config-files
   - configMap:
       name: krb5-config
@@ -83,6 +91,13 @@
     description: APP_ENV
     displayName: APP_ENV
     name: APP_ENV
+    required: true
+- op: add
+  path: /parameters/-
+  value:
+    description: BACKEND_DB_VENDOR
+    displayName: BACKEND_DB_VENDOR
+    name: BACKEND_DB_VENDOR
     required: true
 - op: add
   path: /parameters/-
@@ -108,6 +123,27 @@
 - op: add
   path: /parameters/-
   value:
+    description: Oracle internal Host Name
+    displayName: ODB_HOST
+    name: ODB_HOST
+    required: false
+- op: add
+  path: /parameters/-
+  value:
+    description: Oracle internal database port number
+    displayName: ODB_PORT
+    name: ODB_PORT
+    required: false
+- op: add
+  path: /parameters/-
+  value:
+    description: Oracle internal database service Name
+    displayName: ODB_SERVICE_NAME
+    name: ODB_SERVICE_NAME
+    required: false
+- op: add
+  path: /parameters/-
+  value:
     description: KPI_API_URL
     displayName: KPI_API_URL
     name: KPI_API_URL
@@ -130,7 +166,7 @@
   path: /parameters/-
   value:
     description: Overrides the initial size of the SQlAlchemy ConnectionPool when
-      ADP pipeline API starts up.
+      KPI pipeline API starts up.
     displayName: RESULTS_POOL_SIZE
     name: RESULTS_POOL_SIZE
 - op: add

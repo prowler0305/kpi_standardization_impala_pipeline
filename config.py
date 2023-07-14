@@ -16,9 +16,9 @@ class BaseConfig:
                                                                       os.environ.get('db_port'),
                                                                       os.environ.get('db_name'))
     SQLALCHEMY_ORACLE_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))'.format(
-        os.environ.get('db_user'), os.environ.get('db_pass'),
-        os.environ.get('db_host'), os.environ.get('db_port'),
-        os.environ.get('db_name'))
+        os.environ.get('odbuser'), os.environ.get('odbpass'),
+        os.environ.get('odb_host'), os.environ.get('odb_port'),
+        os.environ.get('odb_service_name'))
     if BACKEND_DB_VENDOR == 'oracle':
         SQLALCHEMY_DATABASE_URI = SQLALCHEMY_ORACLE_DATABASE_URI
     else:
@@ -41,8 +41,8 @@ class BaseConfig:
     SQLALCHEMY_ENGINE_OPTIONS = {
         "max_overflow": int(os.environ.get("results_max_overflow", "30")),
         "pool_size": int(os.environ.get("results_pool_size", "30")),
-        "pool_timeout": int(os.environ.get("results_pool_timeout", "30")),
-        "pool_recycle": int(os.environ.get("results_pool_recycle", "900"))
+            "pool_timeout": int(os.environ.get("results_pool_timeout", "30")),
+            "pool_recycle": int(os.environ.get("results_pool_recycle", "900"))
     }
 
 
