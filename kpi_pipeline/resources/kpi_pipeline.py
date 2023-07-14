@@ -62,4 +62,9 @@ class KpiPipeline(Resource):
                 raise InternalServerError
         else:
             raise InternalServerError
-        kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed")
+        if isinstance(self.definition_instance.last_measurement, dict):
+            kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed : "
+                                         f"{self.definition_instance.last_measurement.get('measurement_name')}: "
+                                         f"{self.definition_instance.last_measurement.get('measurement_value')} ")
+        else:
+            kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed ")

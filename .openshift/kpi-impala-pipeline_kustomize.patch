@@ -46,7 +46,7 @@
   path: /objects/0/spec/template/spec/containers/0/envFrom
   value:
   - secretRef:
-      name: adp-pipeline-secrets
+      name: kpi-pipeline-secrets
 
 - op: add
   path: /objects/0/spec/template/spec/containers/0/volumeMounts

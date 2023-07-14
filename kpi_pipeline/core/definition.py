@@ -196,6 +196,10 @@ class Definition(object):
     def validation_instance(self):
         return self.__validation_instance
 
+    @property
+    def last_measurement(self) -> Union[dict, None]:
+        return self._kpi_measurements.getlast()
+
     @validation_instance.setter
     def validation_instance(self, value):
         raise WriteAttributeError(
