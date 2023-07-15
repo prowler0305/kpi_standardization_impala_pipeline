@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError, DatabaseError, DBAPIError, Statemen
 from sqlalchemy.orm import Query
 
 from kpi_pipeline import db
-from kpi_pipeline import kpi_config_dict
+
 from kpi_pipeline.exceptions import WriteAttributeError
 from kpi_pipeline.services.database_helpers import DatabaseHelper
 from kpi_pipeline.services.partition import Partition

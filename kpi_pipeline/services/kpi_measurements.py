@@ -21,3 +21,6 @@ class KpiMeasurements(object):
 		self._measurement_dict['measurement_time'] = datetime.utcnow()
 		return_val = self._kpi_rest_kpi.add_measurement(self._measurement_dict)
 		return return_val
+
+	def getlast(self) -> dict:
+		return self._measurement_dict

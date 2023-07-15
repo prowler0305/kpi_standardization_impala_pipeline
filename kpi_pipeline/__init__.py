@@ -56,5 +56,7 @@ def create_app() -> Manager:
         from kpi_pipeline.resources import kpi_pipeline_api
         kpi_pipeline_api.init_app(kpi_pipeline_app)
     kpi_pipeline_app.logger.info(f"App Environment configured with {os.environ.get('app_env')} settings.")
+    kpi_pipeline_app.logger.info(f"Pod - {os.getenv('POD_NAME')} running in namespace: {os.getenv('POD_NAMESPACE')}")
+
 
     return manager
