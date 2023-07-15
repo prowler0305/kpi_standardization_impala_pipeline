@@ -39,8 +39,14 @@
     value: ${RESULTS_POOL_SIZE}
   - name: results_max_overflow
     value: ${RESULTS_MAX_OVERFLOW}
-   
-
+  - name: POD_NAME
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name
+  - name: POD_NAMESPACE
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.namespace
 
 - op: add
   path: /objects/0/spec/template/spec/containers/0/envFrom
