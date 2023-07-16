@@ -10,7 +10,7 @@ spec:
   template:
     metadata:
       creationTimestamp: null
-      name: hadoop-certs-qa
+      name: hadoop-certs
       namespace: sa921-qa
     type: Opaque
 status: {}
