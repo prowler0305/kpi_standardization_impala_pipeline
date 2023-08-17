@@ -124,8 +124,7 @@ class Results(object):
         start_insert_time = datetime.utcnow()
         try:
             if backenddb == 'oracle':
-                db.engine.execute(
-                    "select 1 from dual")  # INFO - If destination data source changes to oracle this will need to be select 1 from dual
+                db.engine.execute("select 1 from dual")
             else:
                 db.engine.execute("select 1")
 
