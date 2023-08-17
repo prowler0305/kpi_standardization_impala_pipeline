@@ -9,7 +9,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import Session
 from psycopg2 import ProgrammingError, OperationalError
 from psycopg2 import errors
-from cx_Oracle import ProgrammingError
+from cx_Oracle import ProgrammingError, DatabaseError, OperationalError
 
 from sqlalchemy import text
 import json
@@ -493,7 +493,7 @@ class Partition(object):
         :return:
         """
         values = None
-        if self._partition_date_format is Null:
+        if self._partition_date_format is None:
             if self.db is not None:
                 if 'oracle' in self.dialect:
                     try:
