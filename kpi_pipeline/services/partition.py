@@ -280,7 +280,8 @@ class Partition(object):
 
         elif isinstance(number_of_days, (int, float, str)):
             self._number_of_days = float(number_of_days)
-            self._number_of_days_relative_delta = relativedelta(days=self.number_of_days)
+            if self._number_of_days_relative_delta is None:
+                self._number_of_days_relative_delta = relativedelta(days=self.number_of_days)
         else:
             logger.error(f"{log_entry_key} number_of_days parameter {number_of_days} is not valid type")
         pass
