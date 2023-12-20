@@ -4,21 +4,24 @@ from distutils.util import strtobool
 
 class BaseConfig:
     BACKEND_DB_VENDOR = os.environ.get("backend_db_vendor", "oracle")
-    SECRET_KEY = os.environ.get("kpi_secret_key") or "brent_did_it"
+    SECRET_KEY = os.environ.get("kpi_secret_key") or "andrew_did_it"
+    JSON_SORT_KEYS = False
     PROPAGATE_EXCEPTIONS = True
     THREADED = True
     PREFERRED_URL_SCHEME = "https"
     USE_RELOADER = False
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SERVICE_NAME = os.environ.get("service_name", "KPISDEV_APP")
+    INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_DEV")
     SQLALCHEMY_PG_DATABASE_URI = 'postgresql://{}:{}@{}:{}/{}'.format(os.environ.get('db_user'),
                                                                       os.environ.get('db_pass'),
                                                                       os.environ.get('db_host'),
                                                                       os.environ.get('db_port'),
                                                                       os.environ.get('db_name'))
     SQLALCHEMY_ORACLE_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))'.format(
-        os.environ.get('odbuser'), os.environ.get('odbpass'),
-        os.environ.get('odb_host'), os.environ.get('odb_port'),
-        os.environ.get('odb_service_name'))
+        os.environ.get('db_user'), os.environ.get('db_pass'),
+        os.environ.get('db_host'), os.environ.get('db_port'),
+        SERVICE_NAME)
     if BACKEND_DB_VENDOR == 'oracle':
         SQLALCHEMY_DATABASE_URI = SQLALCHEMY_ORACLE_DATABASE_URI
     else:
@@ -46,22 +49,46 @@ class BaseConfig:
     }
 
 
-class DevelopmentConfig(BaseConfig):
+class LocalConfig(BaseConfig):
     DEBUG = strtobool(os.environ.get("DEBUG", "False"))
     PORT = int(os.environ.get("PORT", 5000))
     HOST = os.environ.get("HOST") or "localhost"
     PREFERRED_URL_SCHEME = "http"
     SQLALCHEMY_ECHO = False
     USE_RELOADER = True
+    INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_DEV")
+
+
+class DevelopmentConfig(BaseConfig):
+    DEBUG = False
+    PORT = os.environ.get("PORT", 8080)
+    HOST = os.environ.get("HOST", "0.0.0.0")
+    INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_DEV")
 
 
 class QaConfig(BaseConfig):
     DEBUG = False
     PORT = os.environ.get("PORT", 8080)
     HOST = os.environ.get("HOST", "0.0.0.0")
+    INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_SQA")
+
+
+class UatConfig(BaseConfig):
+    DEBUG = False
+    PORT = os.environ.get("PORT", 8080)
+    HOST = os.environ.get("HOST", "0.0.0.0")
+    INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_UAT")
+
+
+class StgConfig(BaseConfig):
+    DEBUG = False
+    PORT = os.environ.get("PORT", 8080)
+    HOST = os.environ.get("HOST", "0.0.0.0")
+    INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_STG")
 
 
 class ProductionConfig(BaseConfig):
     DEBUG = False
     PORT = os.environ.get("PORT", 8080)
     HOST = os.environ.get("HOST", "0.0.0.0")
+    SERVICE_NAME = os.environ.get("service_name", "KPISPROD_APP")

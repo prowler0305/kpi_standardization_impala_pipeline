@@ -338,18 +338,23 @@ class Definition(object):
         :return:
         """
         kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - create partition called")
-        if self.__database_instance.partition_instance is None:
-            self.__database_instance.create_partition_instance(self.time_agg, starting_date_time=self.last_run_datetime,
-                                                               num_of_days=self.kpi_time_agg_dict.get(
-                                                                   self.time_agg).get("T_DAYSTOPULL"))
-        if self.__database_instance.partition_instance.create_partition():
-            return True
+        if not kpi_pipeline_app.config.get("BACKEND_DB_VENDOR").lower() == "oracle":
+            if self.__database_instance.partition_instance is None:
+                self.__database_instance.create_partition_instance(self.time_agg, starting_date_time=self.last_run_datetime,
+                                                                   num_of_days=self.kpi_time_agg_dict.get(
+                                                                       self.time_agg).get("T_DAYSTOPULL"))
+            if self.__database_instance.partition_instance.create_partition():
+                return True
+            else:
+                email_subj = f"Impala Data Pipeline was not able to create partition(s)"
+                to_address = kpi_config_dict.get("kpi_platform_maintainers")
+                email_body = f"A partition for KPI Def ID: {self.kpi_def.get('kpi_id')} | KPI Name: {self.kpi_def.get('kpi_name')}"
+                Common.create_email(email_subj, to_addrs=to_address, body_content=email_body, cc_addrs=self.list_o_cc_addrs)
+                return False
         else:
-            email_subj = f"Impala Data Pipeline was not able to create partition(s)"
-            to_address = kpi_config_dict.get("kpi_platform_maintainers")
-            email_body = f"A partition for KPI Def ID: {self.kpi_def.get('kpi_id')} | KPI Name: {self.kpi_def.get('kpi_name')}"
-            Common.create_email(email_subj, to_addrs=to_address, body_content=email_body, cc_addrs=self.list_o_cc_addrs)
-            return False
+            # INFO: For now always return true if running with Oracle DB as the internal due to partition is taken care
+            #  of outside of kpi definition processing.
+            return True
 
     def retrieve_kpi_source_data(self) -> bool:
         """
