@@ -60,9 +60,9 @@
   path: /objects/0/spec/template/spec/containers/0/envFrom
   value:
   - secretRef:
-      name: kpi-pipeline-db-secrets
+      name: kpi-pipeline-secrets
   - configMapRef:
-      name: kpi-pipeline-db-secrets
+      name: kpi-pipeline-secrets
 
 - op: add
   path: /objects/0/spec/template/spec/containers/0/volumeMounts
