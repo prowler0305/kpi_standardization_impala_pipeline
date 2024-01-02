@@ -127,7 +127,7 @@
     description: DB_NAME
     displayName: DB_NAME
     name: DB_NAME
-    required: true
+    required: false
 - op: add
   path: /parameters/-
   value:
