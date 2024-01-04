@@ -24,8 +24,7 @@ def create_app() -> Manager:
     logging.basicConfig(format='%(asctime)s: %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s')
     kpi_pipeline_app = Flask(__name__)
     kpi_pipeline_app.config.from_object(os.environ.get('app_env'))
-    if os.environ.get("KPI_LOGGING_LEVEL") is not None:
-        kpi_pipeline_app.logger.setLevel(os.environ.get("KPI_LOGGING_LEVEL", "INFO").upper())
+    kpi_pipeline_app.logger.setLevel(kpi_pipeline_app.config.get("KPI_LOGGING_LEVEL", "INFO"))
     if kpi_pipeline_app.debug:
         kpi_pipeline_app.logger.setLevel(logging.DEBUG)
 
@@ -52,7 +51,7 @@ def create_app() -> Manager:
                                                 use_reloader=kpi_pipeline_app.config.get('USE_RELOADER')))
         with kpi_pipeline_app.app_context():
             from . import app_handlers
-        from kpi_pipeline.resources import kpi_pipeline_api
+            from kpi_pipeline.resources import kpi_pipeline_api
         kpi_pipeline_api.init_app(kpi_pipeline_app)
     kpi_pipeline_app.logger.info(f"App Environment configured with {os.environ.get('app_env')} settings.")
     kpi_pipeline_app.logger.info(f"Pipeline DB Backend configured to use {kpi_pipeline_app.config.get('BACKEND_DB_VENDOR').lower()}")

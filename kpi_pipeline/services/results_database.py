@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.declarative import declarative_base
 from flask import current_app as kpi_pipeline_app
 

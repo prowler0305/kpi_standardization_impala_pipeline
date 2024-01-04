@@ -33,7 +33,7 @@ class BaseConfig:
     MAIL_DEBUG = False
     MAIL_DEFAULT_SENDER = 'KPI_Standardization_Platform@noreply.com'
     KPI_PLATFORM_CONFIG_FILE = os.environ.get("kpi_platform_config_file")
-    KPI_LOGGING_LEVEL = os.environ.get("kpi_loggging_level", "INFO").upper()
+    KPI_LOGGING_LEVEL = os.environ.get("kpi_logging_level", "INFO").upper()
     KPI_DEBUG_DETAIL_LEVEL = int(os.environ.get("KPI_DEBUG_DETAIL_LEVEL", "0"))  # Higher value = more detail
 
     KINIT_LOCATION = os.environ.get("kinit_location", "/usr/bin/kinit")
