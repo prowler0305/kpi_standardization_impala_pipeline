@@ -23,7 +23,7 @@
     value: ${ODB_SERVICE_NAME}
   - name: kpi_api_url
     value: ${KPI_API_URL}
-  - name: kpi_pipeline_config_file
+  - name: kpi_platform_config_file
     value: ${KPI_PLATFORM_CONFIG_FILE}
   - name: KEYTAB_FILE
     value: ${KEYTAB_FILE}
