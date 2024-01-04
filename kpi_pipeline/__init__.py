@@ -40,7 +40,6 @@ def create_app() -> Manager:
             raise jde
     Mail(kpi_pipeline_app)
     src_scoped_sessions = SCOPED_SESSIONS()
-    kpi_pipeline_app.logger.info(f"src_scoped_session instantiated. Attributes: {dir(src_scoped_sessions)}")
     db.init_app(kpi_pipeline_app)
     manager = Manager(kpi_pipeline_app)
     migrate.init_app(kpi_pipeline_app, db, compare_type=True)

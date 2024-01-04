@@ -1,7 +1,7 @@
 import json
 from collections import namedtuple
 from datetime import datetime, timedelta
-from typing import Union, TypedDict
+from typing import Union
 import traceback
 
 from flask import current_app as kpi_pipeline_app
@@ -20,33 +20,6 @@ from kpi_pipeline.services.kpi_measurements import KpiMeasurements
 import copy
 
 
-class Measurement(TypedDict, total=False):
-    kpi_id: Union[str, int]
-    time_aggregation: Union[None, str]
-    instance_id: Union[None, str]
-    measurement_time: Union[None, str, int]
-    measurement_name: Union[None, str]
-    measurement_value: Union[None, float, str]
-    measurement_type: Union[None, str]
-    last_run_utc: datetime
-
-
-class TaDetails(TypedDict, total=False):
-    T_LAST_RUN_UTC: Union[datetime, str]
-    LAST_RUN_COMPLETION_TIME: Union[datetime, str]
-    FETCH_DURATION: Union[int, str]
-    FETCHED_ROWS: Union[int, str]
-    INSERT_DURATION: Union[int, str]
-    INSERTED_ROWS: Union[int, str]
-    OVERRIDE_ADVANCE_DAYS: Union[float, str]
-    ADVANCE_HISTORY: list
-
-
-class Taut(TypedDict, total=False):
-    time_agg: Union[None, str]
-    time_agg_details_to_update: Union[None, TaDetails]
-
-
 class Definition(object):
     """
     Encapsulates methods and data related to the KPI ID definition that is being processed.
@@ -55,7 +28,7 @@ class Definition(object):
     def __init__(self, kpi_id: str, kpi_definition_resp_dict: dict, time_agg: str, instance_id: str):
 
         self._kpi_definition_resp_dict: dict = kpi_definition_resp_dict
-        self.time_agg_update_template: Taut = dict(time_agg=None, time_agg_details_to_update=None)
+        self.time_agg_update_template: dict = dict(time_agg=None, time_agg_details_to_update=None)
         self.time_agg_advance_defaults = {"1M": 1 / 24 / 60, "5M": 5 / 24 / 60, "QH": 15 / 24 / 60, "HR": 1 / 24,
                                           "DY": 1, "WK": 7, "IW": 7, "MO": 31, "YR": 366}
         self._kpi_id = kpi_id
@@ -82,14 +55,10 @@ class Definition(object):
         self._connection_id = None
         self._parse_kpi_def_resp()
         self.kpi_measurements_enabled = kpi_config_dict.get("KPI_MEASUREMENT_DETAIL")
-        self._measurement_dict: Measurement = dict(kpi_id=self._kpi_id,
-                                                   time_aggregation=self.time_agg,
-                                                   instance_id=self._instance_id,
-                                                   measurement_time=None,
-                                                   measurement_name=None,
-                                                   measurement_value=None,
-                                                   measurement_type=None,
-                                                   last_run_utc=self.last_run_datetime)
+        self._measurement_dict: dict = dict(kpi_id=self._kpi_id, time_aggregation=self.time_agg,
+                                            instance_id=self._instance_id, measurement_time=None, measurement_name=None,
+                                            measurement_value=None, measurement_type=None,
+                                            last_run_utc=self.last_run_datetime)
         self._kpi_measurements = KpiMeasurements(copy.deepcopy(self._measurement_dict))
         self.__database_instance = Database(tmp_log_key, self._kpi_measurements)
         self._max_kpi_group_date_after_update_dict: Union[None, dict] = None
