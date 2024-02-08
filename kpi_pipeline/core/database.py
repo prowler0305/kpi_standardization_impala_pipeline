@@ -296,9 +296,10 @@ class Database(object):
          00:00:00', 'YYYY-MM-DD HH24:MI:SS') group by kpi_group, time_aggregation
         :return:
         """
+        dt_parm = datetime.strptime(kpi_def_time_agg_dict.get(kpi_def_time_agg).get("T_LAST_RUN_UTC"), '%Y-%m-%d %H:%M:%S')
         sql_query = db.session.query(KpiResults.kpi_group, func.max(KpiResults.date_time_utc).label("max_date")).filter(
             and_(KpiResults.time_aggregation == kpi_def_time_agg, KpiResults.kpi_id == kpi_def_id,
-                 KpiResults.date_time_utc >= kpi_def_time_agg_dict.get(kpi_def_time_agg).get(
-                     "T_LAST_RUN_UTC"))).group_by(KpiResults.kpi_group)
+                 KpiResults.date_time_utc >= dt_parm)).group_by(KpiResults.kpi_group)
+
 
         return sql_query

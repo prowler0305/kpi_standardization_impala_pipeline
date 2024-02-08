@@ -54,7 +54,7 @@ class KpiPipeline(Resource):
         kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing started")
 
         if self.definition_instance.build_sql_statement():  # INFO: If sql statement built successfully
-            if self.definition_instance.create_partition():
+            if self.definition_instance.create_partition():  # INFO: For Oracle - this method no longer is required
                 if self.definition_instance.retrieve_kpi_source_data():  # INFO: query execution completed successfully
                     # last_run_datetime_max = None
                     if self.definition_instance.get_kpi_group_lower_limits():
