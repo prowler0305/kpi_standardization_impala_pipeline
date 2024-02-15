@@ -33,8 +33,6 @@
     value: ${KRB5_CONFIG}
   - name: USER
     value: ${USER}
-  - name: KPI_LOGGING_LEVEL
-    value: ${KPI_LOGGING_LEVEL}
   - name: kpi_logging_level
     value: ${KPI_LOGGING_LEVEL}
   - name: ROUTE_TIMEOUT

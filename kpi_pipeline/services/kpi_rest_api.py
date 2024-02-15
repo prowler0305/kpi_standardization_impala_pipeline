@@ -1,3 +1,4 @@
+import os
 from collections import namedtuple
 
 import requests
@@ -8,7 +9,7 @@ from requests.adapters import HTTPAdapter, RetryError
 from urllib3 import Retry
 from urllib3.exceptions import InsecureRequestWarning
 
-from kpi_pipeline import kpi_config_dict
+from kpi_pipeline import DynamicConfig
 from kpi_pipeline.common import Common
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -28,9 +29,9 @@ class KpiRestApi(object):
                               status_forcelist=[500, 502, 503, 504])
         self.kpi_api_session.mount("https://", HTTPAdapter(max_retries=self._retries))
 
-        self.retry_err_msg = f"Oracle Pipeline has exceeded max retries ({self.num_retries}) to KPI REST API"
-        self.conn_err_msg = "Oracle Pipeline could not connect to KPI Rest API"
-        self.maintainers = kpi_config_dict.get("kpi_platform_maintainers")
+        self.retry_err_msg = f"{kpi_pipeline_app.config.get('POD_HOSTNAME')} has exceeded max retries ({self.num_retries}) to KPI REST API"
+        self.conn_err_msg = f"{kpi_pipeline_app.config.get('POD_HOSTNAME')} could not connect to KPI Rest API"
+        self.maintainers = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
 
     def _get_request(self, requested_url: str, query_params: dict) -> Response:
         """

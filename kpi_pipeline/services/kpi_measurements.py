@@ -3,7 +3,8 @@ from typing import Union, NoReturn
 from datetime import datetime
 
 from kpi_pipeline.services.kpi_rest_api import KpiRestApi
-from kpi_pipeline import kpi_config_dict
+from kpi_pipeline import DynamicConfig
+
 
 class KpiMeasurements(object):
 	""" 

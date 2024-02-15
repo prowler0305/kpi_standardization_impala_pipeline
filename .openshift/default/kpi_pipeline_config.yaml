@@ -3,6 +3,10 @@ data:
   kpi_platform_config_file: |+
     {
       "kpi_platform_maintainers": ["Andrew.Spear@uscellular.com", "Brent.Amos@uscellular.com"],
+      "config_debug": "True",
+      "kpi_logging_level": "INFO",
+      "kpi_logging_detail_level": "3",
+      "sql_verbose": "False",
       "KPI_MEASUREMENT_DETAIL" : {"Insert_Results_Duration": "True",
                                   "Insert_Results_Records_Inserted": "True",
                                   "Overall_Retrieve_Record_Count_Returned": "True",
