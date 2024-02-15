@@ -16,7 +16,6 @@ from kpi_pipeline.models import db
 from kpi_pipeline.services.scoped_sessions import SCOPED_SESSIONS
 
 migrate = Migrate()
-# kpi_config_dict = None
 src_scoped_sessions = None
 
 
@@ -32,15 +31,7 @@ def create_app() -> Manager:
     if kpi_pipeline_app.debug:
         kpi_pipeline_app.logger.setLevel(logging.DEBUG)
 
-    # global kpi_config_dict
     global src_scoped_sessions
-    # with open(kpi_pipeline_app.config.get("KPI_PLATFORM_CONFIG_FILE")) as kpi_plat_config_fh:
-    #     try:
-    #         kpi_config_dict = json.load(kpi_plat_config_fh)
-    #     except JSONDecodeError as jde:
-    #         kpi_pipeline_app.logger.exception(
-    #             f"Contents of file {kpi_pipeline_app.config.get('KPI_PLATFORM_CONFIG_FILE')} is not valid JSON")
-    #         raise jde
     Mail(kpi_pipeline_app)
     src_scoped_sessions = SCOPED_SESSIONS()
     db.init_app(kpi_pipeline_app)
