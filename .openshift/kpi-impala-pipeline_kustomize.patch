@@ -33,10 +33,6 @@
     value: ${KRB5_CONFIG}
   - name: USER
     value: ${USER}
-  - name: KPI_LOGGING_LEVEL
-    value: ${KPI_LOGGING_LEVEL}
-  - name: kpi_logging_level
-    value: ${KPI_LOGGING_LEVEL}
   - name: ROUTE_TIMEOUT
     value: ${ROUTE_TIMEOUT}
   - name: results_pool_timeout
@@ -216,13 +212,6 @@
     displayName: KRB5_CONFIG
     name: KRB5_CONFIG
     required: true
-- op: add
-  path: /parameters/-
-  value:
-    description: Logging Level
-    displayName: KPI_LOGGING_LEVEL
-    name: KPI_LOGGING_LEVEL
-    required: false 
 - op: add
   path: /parameters/-
   value:

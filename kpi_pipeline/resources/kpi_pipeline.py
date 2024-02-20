@@ -1,6 +1,5 @@
 from flask import current_app as kpi_pipeline_app
 from flask_restful import Resource
-
 import secrets
 import string
 import os
@@ -12,6 +11,7 @@ from kpi_pipeline.services.kpi_rest_api import KpiRestApi
 from kpi_pipeline.resources import kpi_oracle_pipeline_parser
 from kpi_pipeline.resources.errors import InternalServerError
 from kpi_pipeline.services.email import EmailServices
+from kpi_pipeline import DynamicConfig
 
 
 class KpiPipeline(Resource):

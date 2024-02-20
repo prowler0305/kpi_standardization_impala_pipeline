@@ -8,6 +8,7 @@
                 "MEM_LIMIT": "7100Mi",
                 "MEM_REQ": "2000Mi",
                 "REPLICAS": "1",
+                "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                 "ORGANIZATION": "Security Applications Analytics Automation",
                 "PYTHONUNBUFFERED": "1",
                 "APP_ENV": "config.QaConfig",
@@ -17,7 +18,6 @@
                 "DB_PORT": "1521",
                 "KEYTAB_FILE": "/mnt/svc_ea_dashboard.keytab",
                 "KRB5_CONFIG": "/mnt/krb/krb5.conf",
-                "KPI_LOGGING_LEVEL": "INFO",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
                 "BACKEND_DB_VENDOR": "postgres",
@@ -36,9 +36,7 @@
                 "params": {
                     "BACKEND_DB_VENDOR": "oracle",
                     "KPI_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
-                    "KPI_LOGGING_LEVEL": "INFO",
                     "REPLICAS": "1",
-                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
                     "ROUTE_TIMEOUT": "60s"
                 }
@@ -56,8 +54,6 @@
                     "DB_NAME": "kpi_platform_dev",
                     "KPI_API_URL": "https://kpi-api-qa.apps.engocp-np.uscc.com/api/v1",
                     "REPLICAS": "7",
-                    "KPI_LOGGING_LEVEL": "INFO",
-                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-qa.apps.engocp-np.uscc.com",
                     "ROUTE_TIMEOUT": "45s"
                 }
@@ -66,7 +62,6 @@
                 "params": {
                      "DB_NAME": "kpi_platform_uat",
                     "KPI_API_URL": "https://kpi-api-uat.apps.engocp-np.uscc.com/api/v1",
-                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-uat.apps.engocp-np.uscc.com"
                 }
             },
@@ -74,7 +69,6 @@
                 "params": {
                     "DB_NAME": "kpi_platform_stg",
                     "KPI_API_URL": "https://kpi-api-stg.apps.engocp-np.uscc.com/api/v1",
-                    "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                     "ROUTE_HOST": "kpi-impala-pipeline-stg.apps.engocp-np.uscc.com"
                 }
             }

@@ -3,6 +3,7 @@ from distutils.util import strtobool
 
 
 class BaseConfig:
+    POD_HOSTNAME = os.environ.get('HOSTNAME', 'KPI Impala Pipeline')
     BACKEND_DB_VENDOR = os.environ.get("backend_db_vendor", "oracle")
     SECRET_KEY = os.environ.get("kpi_secret_key") or "andrew_did_it"
     JSON_SORT_KEYS = False
@@ -33,8 +34,7 @@ class BaseConfig:
     MAIL_DEBUG = False
     MAIL_DEFAULT_SENDER = 'KPI_Standardization_Platform@noreply.com'
     KPI_PLATFORM_CONFIG_FILE = os.environ.get("kpi_platform_config_file")
-    KPI_LOGGING_LEVEL = os.environ.get("kpi_logging_level", "INFO").upper()
-    KPI_DEBUG_DETAIL_LEVEL = int(os.environ.get("KPI_DEBUG_DETAIL_LEVEL", "0"))  # Higher value = more detail
+    # KPI_LOGGING_DETAIL_LEVEL = int(os.environ.get("KPI_DEBUG_DETAIL_LEVEL", "0"))  # Higher value = more detail
 
     KINIT_LOCATION = os.environ.get("kinit_location", "/usr/bin/kinit")
     KEYTAB_FILE_LOC = os.environ.get("keytab_file".upper())

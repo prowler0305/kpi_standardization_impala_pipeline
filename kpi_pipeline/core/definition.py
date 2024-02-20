@@ -1,13 +1,14 @@
 import json
 from collections import namedtuple
 from datetime import datetime, timedelta
+from distutils.util import strtobool
 from typing import Union
 import traceback
 
 from flask import current_app as kpi_pipeline_app
 from sqlalchemy.exc import IntegrityError
 
-from kpi_pipeline import kpi_config_dict
+from kpi_pipeline import DynamicConfig
 from kpi_pipeline.common import Common
 from kpi_pipeline.core.database import Database
 from kpi_pipeline.core.validation import Validation
@@ -54,7 +55,7 @@ class Definition(object):
         self._kpi_rest_api = KpiRestApi()
         self._connection_id = None
         self._parse_kpi_def_resp()
-        self.kpi_measurements_enabled = kpi_config_dict.get("KPI_MEASUREMENT_DETAIL")
+        self.kpi_measurements_enabled = DynamicConfig.config_map_tuple.config_map_dict.get("KPI_MEASUREMENT_DETAIL")
         self._measurement_dict: dict = dict(kpi_id=self._kpi_id, time_aggregation=self.time_agg,
                                             instance_id=self._instance_id, measurement_time=None, measurement_name=None,
                                             measurement_value=None, measurement_type=None,
@@ -219,6 +220,8 @@ class Definition(object):
         :return: Nothing
         """
         self.kpi_def = self._kpi_definition_resp_dict.get("kpi_definitions")[0]
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - parsing kpi definition data")
         self.list_o_cc_addrs = self.kpi_def.get("owner_email_addr")
         self.list_o_cc_addrs = self.kpi_def.get("supported_by_email_addr")
         self.methodology_type_dict = self.kpi_def.get("methodology_type_detail")
@@ -258,6 +261,9 @@ class Definition(object):
         Interface routine to build the database connection string used to retrieve the source KPI data for the KPI ID
         being processed.
         """
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - building connection string called")
+
         if self.connection_type is None or self.connection_def is None:
             kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Connection string cannot be built due to important information is missing"
@@ -279,6 +285,9 @@ class Definition(object):
         Interface routine to build the SQL statement using the KPI IDs methodology template.
         :return:
         """
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - building sql statement called")
+
         build_sql_rc = self.__database_instance.build_sql_statement(
             self.methodology_type_dict.get("methodology_query_template"), self.kpi_def,
             json.loads(self.methodology_type_dict.get("methodology_json")), self.time_agg, self.kpi_params_dict,
@@ -296,8 +305,8 @@ class Definition(object):
                          f"were not found in the SQL Query Template:\n{self.sql_statement}\n"
             Common.create_email(email_subject, to_addrs=to_address, body_content=email_body,
                                 cc_addrs=self.list_o_cc_addrs)
-        if self.enable_sql_logging:
-            kpi_pipeline_app.logger.debug(
+        if self.enable_sql_logging or strtobool(DynamicConfig.config_map_tuple.config_map_dict.get("sql_verbose", "False")):
+            kpi_pipeline_app.logger.info(
                 f"{self.log_entry_key}  Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
         return build_sql_rc
 
@@ -306,7 +315,9 @@ class Definition(object):
         Create all the necessary partitions needed for this KPI ID processing and future partitions needed.
         :return:
         """
-        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - create partition called")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - create partition called")
+
         if not kpi_pipeline_app.config.get("BACKEND_DB_VENDOR").lower() == "oracle":
             if self.__database_instance.partition_instance is None:
                 self.__database_instance.create_partition_instance(self.time_agg, starting_date_time=self.last_run_datetime,
@@ -316,7 +327,7 @@ class Definition(object):
                 return True
             else:
                 email_subj = f"Impala Data Pipeline was not able to create partition(s)"
-                to_address = kpi_config_dict.get("kpi_platform_maintainers")
+                to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
                 email_body = f"A partition for KPI Def ID: {self.kpi_def.get('kpi_id')} | KPI Name: {self.kpi_def.get('kpi_name')}"
                 Common.create_email(email_subj, to_addrs=to_address, body_content=email_body, cc_addrs=self.list_o_cc_addrs)
                 return False
@@ -330,8 +341,9 @@ class Definition(object):
         For the KPI ID retrieve the source data.
         :return:
         """
-        kpi_pipeline_app.logger.debug(
-            f"{self.log_entry_key}   T_LAST_RUN_UTC={self.last_run_datetime} - retrieve kpi source data called")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(
+                f"{self.log_entry_key}   T_LAST_RUN_UTC={self.last_run_datetime} - retrieve kpi source data called")
         try:
             retrieve_start = datetime.utcnow()
             if self.connection_type.get("driver") == "impala":
@@ -347,7 +359,7 @@ class Definition(object):
                 kpi_pipeline_app.logger.error(
                     f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")
                 email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
-                to_address = kpi_config_dict.get("kpi_platform_maintainers")
+                to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
                 body_content = f"Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
                                f"Exception content:  {retrieved_results.results_obj} \n" \
                                f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"
@@ -376,7 +388,7 @@ class Definition(object):
                 f"encountered a database error {excp}: "
             )
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
-            to_address = kpi_config_dict.get("kpi_platform_maintainers")
+            to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
             body_content = f"Exception type: {type(excp)} Exception type name: {type(excp).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
                            f"\nTraceback: {traceback.print_exc()}\r\n" \
                            f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"
@@ -397,7 +409,8 @@ class Definition(object):
         Interface routine to retrieve the list of kpi group max dates.
         :return:
         """
-        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - get kpi group lower limits called")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - get kpi group lower limits called")
         max_kpi_group_date_query = self.__database_instance.kpi_group_lower_limit_query(self.time_agg,
                                                                                         self.kpi_def.get("kpi_id"),
                                                                                         self.kpi_time_agg_dict)
@@ -412,7 +425,7 @@ class Definition(object):
             kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Problem retrieving max KPI group values from kpi_results table BEFORE table update.")
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Internal Database Exception for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
-            to_address = kpi_config_dict.get("kpi_platform_maintainers")
+            to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
             body_content = f"Exception occurred during query to retrieve Max Dates by Kpi Group BEFORE inserting the KPI results for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" \
                            f"Populated SQL Query Template that generated this data:\n{self.sql_statement}\n"
             Common.create_email(email_subj, to_address, body_content)
@@ -424,7 +437,8 @@ class Definition(object):
         """
         :return:
         """
-        kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - process results called")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - process results called")
         safety_multiplier = 2
         start_prep_time = datetime.utcnow()
         self.max_kpi_group_date_after_update_dict = self.__results_instance.prep_results(self.max_kpi_group_date_rows_list)
@@ -535,6 +549,9 @@ class Definition(object):
         results into the internal database.
         :return:
         """
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - handling insertion errors")
+
         if not inserted_results_nt.return_code:
             if isinstance(inserted_results_nt.except_obj, IntegrityError):
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key}  "
@@ -564,7 +581,7 @@ class Definition(object):
 
                 kpi_pipeline_app.logger.error(error_msg)
                 email_subj = f"Critical Error: Insert Error for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
-                to_address = kpi_config_dict.get("kpi_platform_maintainers")
+                to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
                 body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
                                f"{error_msg}"
                 Common.create_email(email_subj, to_address, body_content=body_content)
@@ -574,7 +591,7 @@ class Definition(object):
             kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key}  No max KPI group dates from curated kpi_results for kpi_id={self.kpi_def.get('kpi_id')} ")
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Empty set of Max KPI Group Dates for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
-            to_address = kpi_config_dict.get("kpi_platform_maintainers")
+            to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
             body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
                            f"KPI ID: {self.kpi_def.get('kpi_id')} came up empty.\n\n Traceback: {traceback.print_exc()}\n" \
                            f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
@@ -599,7 +616,8 @@ class Definition(object):
         """
         :return:
         """
-        kpi_pipeline_app.logger.debug(f"{self.log_entry_key} - evaluate stuck called")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key} - evaluate stuck called")
         self.time_agg_update_template["time_agg"] = self.time_agg
         if self.max_kpi_group_date_rows_list is not None and len(self.max_kpi_group_date_rows_list) > 0:
             min_date = min(dict(self.max_kpi_group_date_rows_list).values())
@@ -700,10 +718,11 @@ class Definition(object):
         :return: Bool indicating the success of advancing the last_run_utc or raise an InternalServerError Exception if
                 any failure occurs with the REST API to update the information.
         """
-        kpi_pipeline_app.logger.debug(
-            f"{self.log_entry_key} - Task to update data " 
-            f"produced records, however after removing duplicates from retrieved data there were " 
-            f"no new records remaining to publish. Automatically advancing to avoid kpi getting stuck.")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(
+                f"{self.log_entry_key} - Task to update data produced records, however after removing duplicates "
+                f"from retrieved data there were no new records remaining to publish. Automatically advancing to avoid "
+                f"kpi getting stuck.")
         override_advance_days = float(self.kpi_time_agg_dict.get(self.time_agg).get("OVERRIDE_ADVANCE_DAYS",
                                                                                     str(self.time_agg_advance_defaults.get(
                                                                                         self.time_agg))))
@@ -769,6 +788,8 @@ class Definition(object):
 
         # DISABLE FOR NOW
         return True
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - advancing old last_run_utc called")
         if safety_threshold_multiplier is None:
             safety_threshold_multiplier = 2
         last_run_utc = datetime.strptime(self.kpi_time_agg_dict.get(self.time_agg).get('T_LAST_RUN_UTC'),
