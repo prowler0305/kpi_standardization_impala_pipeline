@@ -356,15 +356,17 @@ class Definition(object):
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id)
             retrieve_duration = (datetime.utcnow() - retrieve_start).total_seconds()
             if not retrieved_results.retrieve_success:
+                exception_type_name = type(retrieved_results.resultsobj).__name__
                 kpi_pipeline_app.logger.error(
                     f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")
-                email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
-                to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
-                body_content = f"Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
-                               f"Exception content:  {retrieved_results.results_obj} \n" \
-                               f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"
-                if "retrying" not in (str(retrieved_results.results_obj)):
-                    Common.create_email(email_subj, to_address, body_content)
+                if exception_type_name not in kpi_pipeline_app.config.get("EMAIL_EXCEPTION_EXCLUSION_LIST"):
+                    email_subj = f"Critical Error: Impala KPI Pipeline encountered Database Exception Retrieving data for {self.log_entry_key}"
+                    to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
+                    body_content = f"Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__} occurred while retrieving source data for {self.log_entry_key}\n\n" \
+                                   f"Exception content:  {retrieved_results.results_obj} \n" \
+                                   f"\nPopulated SQL Query Template that generated this data:\n{self.sql_statement}\n"
+                    if "retrying" not in (str(retrieved_results.results_obj)):
+                        Common.create_email(email_subj, to_address, body_content)
                 return False
             self._kpi_measurements.add('Overall Retrieve Results Duration', retrieve_duration, 'Duration')
             self._kpi_measurements.add('Overall Retrieve Record Count Returned', retrieved_results.num_rows,

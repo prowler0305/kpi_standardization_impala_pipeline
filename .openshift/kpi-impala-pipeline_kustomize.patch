@@ -43,6 +43,16 @@
     value: ${RESULTS_POOL_SIZE}
   - name: results_max_overflow
     value: ${RESULTS_MAX_OVERFLOW}
+  - name: src_pool_timeout
+    value: ${SRC_POOL_TIMEOUT}
+  - name: src_pool_recycle
+    value: ${SRC_POOL_RECYCLE}
+  - name: src_pool_size
+    value: ${SRC_POOL_SIZE}
+  - name: src_max_overflow
+    value: ${SRC_MAX_OVERFLOW}
+  - name: email_exception_exclusion_list
+    value: ${EMAIL_EXCEPTION_EXCLUSION_LIST}
   - name: POD_NAME
     valueFrom:
       fieldRef:
@@ -183,7 +193,41 @@
   value:
     description: Overrides the amount of seconds that SQLAlchemy will wait to recycle idle sessions.
     displayName: RESULTS_POOL_RECYCLE
-    name: RESULTS_POOL_RECYCLE    
+    name: RESULTS_POOL_RECYCLE
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the ceiling on how many connections the SQLAlchemy ConnectionPool
+      can grow up to for source raw tables.
+    displayName: SRC_MAX_OVERFLOW
+    name: SRC_MAX_OVERFLOW
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the initial size of the SQlAlchemy ConnectionPool for source
+      raw tables.
+    displayName: SRC_POOL_SIZE
+    name: SRC_POOL_SIZE
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the amount of seconds that SQLAlchemy will allow a connection
+      request to wait for a connection to become available in the ConnectionPool.
+    displayName: SRC_POOL_TIMEOUT
+    name: SRC_POOL_TIMEOUT
+- op: add
+  path: /parameters/-
+  value:
+    description: Overrides the amount of seconds that SQLAlchemy will wait to recycle idle sessions.
+    displayName: SRC_POOL_RECYCLE
+    name: SRC_POOL_RECYCLE
+- op: add
+  path: /parameters/-
+  value:
+    description: Specific DB ERROR Exception Type Names comma separated to exclude from sending email notifications
+      when they occur.
+    displayName: EMAIL_EXCEPTION_EXCLUSION_LIST
+    name: EMAIL_EXCEPTION_EXCLUSION_LIST
 - op: add
   path: /parameters/-
   value:

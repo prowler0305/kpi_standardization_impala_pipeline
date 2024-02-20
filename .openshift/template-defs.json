@@ -26,11 +26,16 @@
                 "RESULTS_POOL_SIZE":"30",
                 "RESULTS_POOL_RECYCLE":"60",
                 "RESULTS_MAX_OVERFLOW":"30",
+                "SRC_POOL_TIMEOUT":"60",
+                "SRC_POOL_SIZE":"10",
+                "SRC_POOL_RECYCLE":"300",
+                "SRC_MAX_OVERFLOW":"20",
                 "initialDelaySeconds": "60",
                 "timeoutSeconds": "1",
                 "periodSeconds": "300",
                 "successThreshold": "1",
-                "failureThreshold": "3"
+                "failureThreshold": "3",
+                "EMAIL_EXCEPTION_EXCLUSION_LIST": "TimeoutError"
             },
             "dev": {
                 "params": {

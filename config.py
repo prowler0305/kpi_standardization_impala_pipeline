@@ -47,7 +47,11 @@ class BaseConfig:
             "pool_timeout": int(os.environ.get("results_pool_timeout", "30")),
             "pool_recycle": int(os.environ.get("results_pool_recycle", "900"))
     }
-
+    SRC_MAX_OVERFLOW = int(os.environ.get("src_max_overflow", "20"))
+    SRC_POOL_SIZE = int(os.environ.get("src_pool_size", "10"))
+    SRC_POOL_TIMEOUT = int(os.environ.get("src_pool_timeout", "60"))
+    SRC_POOL_RECYCLE = int(os.environ.get("src_pool_recycle", "300"))
+    EMAIL_EXCEPTION_EXCLUSION_LIST = os.environ.get("email_exception_exclusion_list", "TimeoutError").split(",")
 
 class LocalConfig(BaseConfig):
     DEBUG = strtobool(os.environ.get("DEBUG", "False"))
