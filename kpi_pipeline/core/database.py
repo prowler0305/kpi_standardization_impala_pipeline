@@ -12,12 +12,13 @@ from sqlalchemy.orm import Query
 
 from kpi_pipeline import db
 
+from kpi_pipeline import DynamicConfig
 from kpi_pipeline.exceptions import WriteAttributeError
 from kpi_pipeline.services.database_helpers import DatabaseHelper
 from kpi_pipeline.services.partition import Partition
 from kpi_pipeline.services.results_database import KpiResults
 from kpi_pipeline.services.kpi_measurements import KpiMeasurements
-
+from uscc_measurement_capture.factory.measurement import services
 
 class Database(object):
     """
@@ -32,6 +33,11 @@ class Database(object):
         self._log_entry_key = log_entry_key
         self._db_session = None
         self._kpi_measurement: KpiMeasurements = kpi_measurement
+        self.measurement_config = dict(
+            persistence_rest_api=kpi_pipeline_app.config.get("KPI_REST_API_BASE_URL"),
+            measurement_dict=self._kpi_measurement.measurement_dict
+            )
+        self._kpi_measurements_new = services.get("KPI", config=self.measurement_config)
 
     @property
     def log_entry_key(self) -> Union[None, str]:
@@ -181,7 +187,9 @@ class Database(object):
         """
         source_data_tuple = namedtuple("SourceDataRetrieval",
                                        ["results_obj", "num_rows", "fetch_duration", "retrieve_success"])
-        kpi_pipeline_app.logger.debug(f"{self.log_entry_key} database.py retrieve_data method started.")
+
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key} database.py retrieve_data method started.")
         if connection_type_params_dict is not None:
             source_db_session = DatabaseHelper.get_db_scoped_session(connection_id=connection_id,
                                                                      connection_string=self.connection_string,
@@ -190,7 +198,8 @@ class Database(object):
         else:
             source_db_session = DatabaseHelper.get_db_scoped_session(connection_id=connection_id,
                                                                      connection_string=self.connection_string)
-        kpi_pipeline_app.logger.debug(f"{self.log_entry_key} database.py source_db_session is available.")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 4:
+            kpi_pipeline_app.logger.info(f"{self.log_entry_key} database.py source_db_session is available.")
         start_retrieve_time = datetime.utcnow()
         with source_db_session as db_session:
             if isinstance(connection_def_dict, dict):
@@ -221,7 +230,7 @@ class Database(object):
                         db_session.execute(f"invalidate metadata {tableName}")
                     except (OperationalError, DatabaseError, DBAPIError) as err:
                         kpi_pipeline_app.logger.error(
-                            f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
+                            f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occurred invalidating metadata for source data.\n{str(err)}")
                         return source_data_tuple(results_obj=err, num_rows=None, fetch_duration=None,
                                                  retrieve_success=False)
                     start_exec_time = datetime.utcnow()
@@ -229,7 +238,7 @@ class Database(object):
                         result = db_session.execute(q)
                     except (OperationalError, DatabaseError, DBAPIError) as err1:
                         kpi_pipeline_app.logger.error(
-                            f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")
+                            f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occurred invalidating metadata for source data.\n{str(err1)}")
                         return source_data_tuple(results_obj=err1, num_rows=None, fetch_duration=None,
                                                  retrieve_success=False)
             except DatabaseError as qe:
@@ -250,9 +259,12 @@ class Database(object):
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} db_session attributes: {dir(db_session)}")
                 return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
             exec_duration = (datetime.utcnow() - start_exec_time).total_seconds()
-            kpi_pipeline_app.logger.debug(
+            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                kpi_pipeline_app.logger.info(
                 f"{self.log_entry_key} Execution of query completed in {exec_duration} seconds.")
             self._kpi_measurement.add(measurement_name, exec_duration, 'Duration')
+            self._kpi_measurements_new.keep_measurement(measurement_name, exec_duration, 'Duration')
+            #self._kpi_measurement_new.persist_measurement()
             if 'result' in locals() or 'result' in globals():
                 start_fetch_time = datetime.utcnow()
                 try:
@@ -274,10 +286,14 @@ class Database(object):
                         f"{self.log_entry_key} Uncaught error type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
                     return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
                 fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
-                kpi_pipeline_app.logger.debug(
+                if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                    kpi_pipeline_app.logger.info(
                     f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
                 self._kpi_measurement.add('Source Result Fetch Duration', fetch_duration, 'Duration')
                 self._kpi_measurement.add('Source Result Fetch Records', len(results_fetched), 'Record Count')
+                self._kpi_measurements_new.keep_measurement('Source Result Fetch Duration', fetch_duration, 'Duration')
+                self._kpi_measurements_new.keep_measurement('Source Result Fetch Records', len(results_fetched), 'Record Count')
+                #self._kpi_measurements_new.persist_measurement()
                 retrieve_duration = (datetime.utcnow() - start_retrieve_time).total_seconds()
             else:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")

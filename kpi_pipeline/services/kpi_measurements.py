@@ -27,3 +27,7 @@ class KpiMeasurements(object):
 
     def getlast(self) -> dict:
         return self._measurement_dict
+
+    @property
+    def measurement_dict(self) -> dict:
+        return self._measurement_dict

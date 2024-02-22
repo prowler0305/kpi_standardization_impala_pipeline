@@ -12,6 +12,7 @@ from kpi_pipeline.resources import kpi_oracle_pipeline_parser
 from kpi_pipeline.resources.errors import InternalServerError
 from kpi_pipeline.services.email import EmailServices
 from kpi_pipeline import DynamicConfig
+from uscc_measurement_capture.factory.measurement import services
 
 
 class KpiPipeline(Resource):
