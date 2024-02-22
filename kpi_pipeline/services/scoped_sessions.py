@@ -21,16 +21,6 @@ class SCOPED_SESSIONS(object):
             if os.environ.get("app_env") == "config.LocalConfig":
                 if connection_args is not None:
                     connection_args.pop("ca_cert", "")
-            # if connection_args is None:
-            #     db_engine = create_engine(connection_string,
-            #                               max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
-            #                               pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
-            #                               pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
-            #                               pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"),
-            #                               echo_pool='debug' if os.environ.get("POOL_LOGGING_LEVEL").upper() == "DEBUG" else False)
-            # else:
-                # if os.environ.get("app_env") == "config.LocalConfig":
-                #     connection_args.pop("ca_cert")
             db_engine = create_engine(connection_string,
                                       max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
                                       pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
