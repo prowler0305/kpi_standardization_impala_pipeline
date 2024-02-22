@@ -51,14 +51,16 @@ class BaseConfig:
     SRC_POOL_SIZE = int(os.environ.get("src_pool_size", "10"))
     SRC_POOL_TIMEOUT = int(os.environ.get("src_pool_timeout", "60"))
     SRC_POOL_RECYCLE = int(os.environ.get("src_pool_recycle", "300"))
+    POOL_LOGGING_LEVEL = os.environ.get("POOL_LOGGING_LEVEL", "INFO").upper()
     EMAIL_EXCEPTION_EXCLUSION_LIST = os.environ.get("email_exception_exclusion_list", "TimeoutError").split(",")
+
 
 class LocalConfig(BaseConfig):
     DEBUG = strtobool(os.environ.get("DEBUG", "False"))
     PORT = int(os.environ.get("PORT", 5000))
     HOST = os.environ.get("HOST") or "localhost"
     PREFERRED_URL_SCHEME = "http"
-    SQLALCHEMY_ECHO = False
+    SQLALCHEMY_ECHO = strtobool(os.environ.get("sqlalchemy_echo", "False"))
     USE_RELOADER = True
     INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_DEV")
 

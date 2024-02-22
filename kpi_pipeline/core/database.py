@@ -193,18 +193,14 @@ class Database(object):
         kpi_pipeline_app.logger.debug(f"{self.log_entry_key} database.py source_db_session is available.")
         start_retrieve_time = datetime.utcnow()
         with source_db_session as db_session:
-            if isinstance(connection_def_dict, dict):
-                cursor_configuration_dict = connection_def_dict.get("cursor_configuration")
+            if connection_def_dict is not None:
+                cursor_configuration_dict = dict(cursor_configuration=connection_def_dict.get("cursor_configuration"))
             else:
                 cursor_configuration_dict = None
-            if cursor_configuration_dict is None:
-                q = text(self.sql_obj)
-            else:
-                q = text(self.sql_obj).execution_options(cursor_configuration=cursor_configuration_dict)
             start_exec_time = datetime.utcnow()
             measurement_name = "Source Query Execution Duration"
             try:
-                result = db_session.execute(q)
+                result = db_session.connection().exec_driver_sql(self.sql_obj, execution_options=cursor_configuration_dict)
             except OperationalError as qe:
                 invalidate_error_matches = ["Disk I/O error", "No such file or directory"]
                 if 'minimum memory reservation' in repr(qe):
@@ -212,13 +208,13 @@ class Database(object):
                         f"{self.log_entry_key} Admission Control error for query, will retry next task run.")
                     return source_data_tuple(qe, None, None, False)
                 elif any(match in repr(qe) for match in invalidate_error_matches):
-                    strPattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
-                    tableName = re.search(strPattern, str(qe)).groups(1)[0]
+                    str_pattern = r"from ([a-zA-Z_0-9]{3,25}\.[a-zA-Z_0-9]{3,25})"
+                    table_name = re.search(str_pattern, str(qe)).groups(1)[0]
                     kpi_pipeline_app.logger.error(
-                        f"{self.log_entry_key} I/O Error in table {tableName} Attempting invalidate metadata")
+                        f"{self.log_entry_key} I/O Error in table {table_name} Attempting invalidate metadata")
                     measurement_name = "Secondary Source Query Execution Duration"
                     try:
-                        db_session.execute(f"invalidate metadata {tableName}")
+                        db_session.execute(f"invalidate metadata {table_name}")
                     except (OperationalError, DatabaseError, DBAPIError) as err:
                         kpi_pipeline_app.logger.error(
                             f"{self.log_entry_key} Exception type: {type(err)} having ExceptionName: {type(err).__name__} occured invalidating metadata for source data.\n{str(err)}")
@@ -226,7 +222,7 @@ class Database(object):
                                                  retrieve_success=False)
                     start_exec_time = datetime.utcnow()
                     try:
-                        result = db_session.execute(q)
+                        result = db_session.connection().exec_driver_sql(self.sql_obj, execution_options=cursor_configuration_dict)
                     except (OperationalError, DatabaseError, DBAPIError) as err1:
                         kpi_pipeline_app.logger.error(
                             f"{self.log_entry_key} Exception type: {type(err1)} having ExceptionName: {type(err1).__name__} occured invalidating metadata for source data.\n{str(err1)}")

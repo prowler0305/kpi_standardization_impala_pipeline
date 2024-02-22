@@ -17,37 +17,27 @@ class SCOPED_SESSIONS(object):
             return self.sessions.get(connection_id)
         else:
             if connection_args is None:
-                if os.environ.get("POOL_LOGGING_LEVEL", "INFO") == "DEBUG":
-                    db_engine = create_engine(connection_string,
-                                              max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
-                                              pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
-                                              pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
-                                              pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"),
-                                              echo=False, echo_pool='debug')
-                else:
-                    db_engine = create_engine(connection_string,
-                                              max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
-                                              pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
-                                              pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
-                                              pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"))
-            else:
-                if os.environ.get("app_env") == "config.DevelopmentConfig":
-                    connection_args.pop("ca_cert")
-                if os.environ.get("POOL_LOGGING_LEVEL", "INFO") == "DEBUG":
-                    db_engine = create_engine(connection_string,
-                                              max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
-                                              pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
-                                              pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
-                                              pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"),
-                                              connect_args=connection_args, echo=False,
-                                              echo_pool='debug')
-                else:
-                    db_engine = create_engine(connection_string,
-                                              max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
-                                              pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
-                                              pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
-                                              pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"),
-                                              connect_args=connection_args)
+                connection_args = dict()
+            if os.environ.get("app_env") == "config.LocalConfig":
+                if connection_args is not None:
+                    connection_args.pop("ca_cert", "")
+            # if connection_args is None:
+            #     db_engine = create_engine(connection_string,
+            #                               max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
+            #                               pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
+            #                               pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
+            #                               pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"),
+            #                               echo_pool='debug' if os.environ.get("POOL_LOGGING_LEVEL").upper() == "DEBUG" else False)
+            # else:
+                # if os.environ.get("app_env") == "config.LocalConfig":
+                #     connection_args.pop("ca_cert")
+            db_engine = create_engine(connection_string,
+                                      max_overflow=kpi_pipeline_app.config.get("SRC_MAX_OVERFLOW"),
+                                      pool_size=kpi_pipeline_app.config.get("SRC_POOL_SIZE"),
+                                      pool_recycle=kpi_pipeline_app.config.get("SRC_POOL_RECYCLE"),
+                                      pool_timeout=kpi_pipeline_app.config.get("SRC_POOL_TIMEOUT"),
+                                      connect_args=connection_args,
+                                      echo_pool='debug' if kpi_pipeline_app.config.get("POOL_LOGGING_LEVEL") == "DEBUG" else False)
             scoped_session_obj = scoped_session(sessionmaker(bind=db_engine))
         self.sessions[connection_id] = scoped_session_obj
         return self.sessions.get(connection_id)

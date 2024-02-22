@@ -356,7 +356,7 @@ class Definition(object):
                 retrieved_results = self.__database_instance.retrieve_data(self.conn_id)
             retrieve_duration = (datetime.utcnow() - retrieve_start).total_seconds()
             if not retrieved_results.retrieve_success:
-                exception_type_name = type(retrieved_results.resultsobj).__name__
+                exception_type_name = type(retrieved_results.results_obj).__name__
                 kpi_pipeline_app.logger.error(
                     f"{self.log_entry_key}  Retrieve Failed due to Exception type: {type(retrieved_results.results_obj)} Exception type name: {type(retrieved_results.results_obj).__name__}")
                 if exception_type_name not in kpi_pipeline_app.config.get("EMAIL_EXCEPTION_EXCLUSION_LIST"):
