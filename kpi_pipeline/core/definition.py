@@ -18,6 +18,7 @@ from kpi_pipeline.services.kpi_rest_api import KpiRestApi
 from kpi_pipeline.services.database_helpers import DatabaseHelper
 from kpi_pipeline.services.results import Results
 from kpi_pipeline.services.kpi_measurements import KpiMeasurements
+from uscc_measurement_capture.factory.measurement import services
 import copy
 
 
@@ -61,7 +62,12 @@ class Definition(object):
                                             measurement_value=None, measurement_type=None,
                                             last_run_utc=self.last_run_datetime)
         self._kpi_measurements = KpiMeasurements(copy.deepcopy(self._measurement_dict))
-        self.__database_instance = Database(tmp_log_key, self._kpi_measurements)
+        self.measurement_config = dict(
+            persistence_rest_api=kpi_pipeline_app.config.get("KPI_REST_API_BASE_URL"),
+            measurement_dict=self._measurement_dict
+        )
+        self._kpi_measurements_new = services.get("KPI", config=self.measurement_config)
+        self.__database_instance = Database(tmp_log_key, kpi_measurement=self._kpi_measurements)
         self._max_kpi_group_date_after_update_dict: Union[None, dict] = None
 
     @property
@@ -306,8 +312,9 @@ class Definition(object):
             Common.create_email(email_subject, to_addrs=to_address, body_content=email_body,
                                 cc_addrs=self.list_o_cc_addrs)
         if self.enable_sql_logging or strtobool(DynamicConfig.config_map_tuple.config_map_dict.get("sql_verbose", "False")):
-            kpi_pipeline_app.logger.info(
-                f"{self.log_entry_key}  Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
+            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 2:
+                kpi_pipeline_app.logger.info(
+                f"{self.log_entry_key}  Populated SQL Query Template: \n{self.sql_statement}")
         return build_sql_rc
 
     def create_partition(self) -> bool:
@@ -369,25 +376,31 @@ class Definition(object):
                         Common.create_email(email_subj, to_address, body_content)
                 return False
             self._kpi_measurements.add('Overall Retrieve Results Duration', retrieve_duration, 'Duration')
-            self._kpi_measurements.add('Overall Retrieve Record Count Returned', retrieved_results.num_rows,
-                                       'Record Count')
+            self._kpi_measurements.add('Overall Retrieve Record Count Returned', retrieved_results.num_rows, 'Record Count')
+            self._kpi_measurements_new.keep_measurement('Overall Retrieve Results Duration', retrieve_duration, 'Duration')
+            self._kpi_measurements_new.keep_measurement('Overall Retrieve Record Count Returned', retrieved_results.num_rows,
+                                                    'Record Count')
+            #self._kpi_measurement.persist_measurement()
             if retrieved_results.num_rows > 0:
-                kpi_pipeline_app.logger.debug(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
+                if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                    kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
                 self.__results_instance = Results(results_tuple=retrieved_results, time_agg=self.time_agg,
                                                   log_entry_key=self.log_entry_key)
                 return True
             else:
-                kpi_pipeline_app.logger.debug(
+                if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                    kpi_pipeline_app.logger.info(
                     f"{self.log_entry_key}  No records retrieved for this execution of this KPI using a last"
                     f" run date of: {self.last_run_datetime}.")
                 if self.enable_sql_logging:
-                    kpi_pipeline_app.logger.debug(
+                    if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 2:
+                        kpi_pipeline_app.logger.info(
                         f"{self.log_entry_key} - Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                 return False
         except RetrieveSourceDataError as excp:
-            kpi_pipeline_app.logger.error(
+            kpi_pipeline_app.logger.exception(
                 f"{self.log_entry_key}  Exception type: {type(excp)} Exception type name: {type(excp).__name__} retrieving source data "
-                f"encountered a database error {excp}: "
+                f"encountered a database error."
             )
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
             to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
@@ -417,12 +430,15 @@ class Definition(object):
                                                                                         self.kpi_def.get("kpi_id"),
                                                                                         self.kpi_time_agg_dict)
         if self.enable_sql_logging:
-            kpi_pipeline_app.logger.debug(
+            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 2:
+                kpi_pipeline_app.logger.info(
                 f"{self.log_entry_key}  \n max_kpi_group_date_query: {str(max_kpi_group_date_query)}")
         getmaxgroupdate_start = datetime.utcnow()
         self._max_kpi_group_date_rows_list = DatabaseHelper.run_query(max_kpi_group_date_query, self.log_entry_key)
         retrieve_duration = (datetime.utcnow() - getmaxgroupdate_start).total_seconds()
         self._kpi_measurements.add('Max Previously written GroupDates Results Duration', retrieve_duration, 'Duration')
+        self._kpi_measurements_new.keep_measurement('Max Previously written GroupDates Results Duration', retrieve_duration, 'Duration')
+        #self._kpi_measurement_new.persist_measurement()
         if self.max_kpi_group_date_rows_list is None:
             kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Problem retrieving max KPI group values from kpi_results table BEFORE table update.")
@@ -446,13 +462,16 @@ class Definition(object):
         self.max_kpi_group_date_after_update_dict = self.__results_instance.prep_results(self.max_kpi_group_date_rows_list)
         prep_duration = (datetime.utcnow() - start_prep_time).total_seconds()
         self._kpi_measurements.add('Results Prep Duration', prep_duration, 'Duration')
-        self._kpi_measurements.add('Results Prep Record Count Returned', len(self.__results_instance.original_results),
-                                   'Record Count')
+        self._kpi_measurements.add('Results Prep Record Count Returned', len(self.__results_instance.original_results), 'Record Count')
+        self._kpi_measurements_new.keep_measurement('Results Prep Duration', prep_duration, 'Duration')
+        self._kpi_measurements_new.keep_measurement('Results Prep Record Count Returned', len(self.__results_instance.original_results), 'Record Count')
+        #self._kpi_measurement_new.persist_measurement()
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
             # INFO: if there are still records after prep attempt to write
-            kpi_pipeline_app.logger.debug(
+            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                kpi_pipeline_app.logger.info(
                 f"{self.log_entry_key}  - prep results returned {len(self.__results_instance.original_results)} records to insert")
             start_insert_time = datetime.utcnow()
             self.__results_instance.insert_kpi_results()
@@ -461,6 +480,10 @@ class Definition(object):
                 self._kpi_measurements.add('Insert Results Duration', insert_duration, 'Duration')
                 self._kpi_measurements.add('Insert Results Records Inserted',
                                            len(self.__results_instance.original_results), 'Record Count')
+                self._kpi_measurements_new.keep_measurement('Insert Results Duration', insert_duration, 'Duration')
+                self._kpi_measurements_new.keep_measurement('Insert Results Records Inserted',
+                                                len(self.__results_instance.original_results), 'Record Count')
+                #self._kpi_measurement.persist_measurement()
                 if len(self.max_kpi_group_date_after_update_dict) > 0:
                     # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
                     enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)
@@ -476,7 +499,8 @@ class Definition(object):
                         if self.pull_window_end + timedelta(
                                 minutes=self.days_to_pull * 24 * 60 * safety_multiplier) < datetime.utcnow():
                             last_run_datetime_after_update_min = self.pull_window_end
-                            kpi_pipeline_app.logger.debug(
+                            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                                kpi_pipeline_app.logger.info(
                                 f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")
                         self.time_agg_update_template["time_agg"] = self.time_agg
                         self.time_agg_update_template["time_agg_details_to_update"] = dict(
@@ -505,7 +529,8 @@ class Definition(object):
                         if self.pull_window_end + timedelta(
                                 minutes=self.days_to_pull * 24 * 60 * safety_multiplier) < datetime.utcnow():
                             last_run_datetime_after_update_min = self.pull_window_end
-                            kpi_pipeline_app.logger.debug(
+                            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                                kpi_pipeline_app.logger.info(
                                 f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")
                             self.time_agg_update_template["time_agg_details_to_update"] = dict(
                                 T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
@@ -535,7 +560,8 @@ class Definition(object):
                         f"{self.log_entry_key}  No new data could be curated for this kpi. | "
                         f"The starting last_run_datetime: {self.last_run_datetime}.")
                     if self.enable_sql_logging:
-                        kpi_pipeline_app.logger.debug(
+                        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 2:
+                            kpi_pipeline_app.logger.info(
                             f"{self.log_entry_key} Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                     return False
             else:  # INFO: some problem occurred trying to handle inserting curated results
@@ -556,16 +582,15 @@ class Definition(object):
 
         if not inserted_results_nt.return_code:
             if isinstance(inserted_results_nt.except_obj, IntegrityError):
-                kpi_pipeline_app.logger.error(f"{self.log_entry_key}  "
-                                              f"Integrity Error occurred inserting curated KPI Results data "
-                                              f"Name: {self.kpi_def.get('kpi_name')} | using Methodology Type | "
-                                              f"ID: {self.methodology_type_dict.get('methodology_id')} | Name: {self.methodology_type_dict.get('methodology_name')}")
+                kpi_pipeline_app.logger.exception(f"{self.log_entry_key} Integrity Error occurred inserting curated KPI "
+                                                  f"Results data. KPI Name: {self.kpi_def.get('kpi_name')} | "
+                                                  f"using Methodology Type | ID: {self.methodology_type_dict.get('methodology_id')}"
+                                                  f" | Name: {self.methodology_type_dict.get('methodology_name')}")
                 email_subj = f"Integrity Violation with KPI Methodology Type {self.methodology_type_dict.get('methodology_id')}:{self.methodology_type_dict.get('methodology_name')}"
                 to_address = self.methodology_type_dict.get("owner_email_addr").split(",")
                 self.list_o_cc_addrs.extend(
                     self.methodology_type_dict.get("supported_by_email_addr").split(","))
-                email_body = f"Error code: {inserted_results_nt.except_obj.orig.pgcode}\n" \
-                             f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
+                email_body = f"Error code: {inserted_results_nt.except_obj.orig.code}\n" \
                              f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
                              f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
                 Common.create_email(email_subj, to_addrs=to_address, body_content=email_body,
@@ -574,14 +599,13 @@ class Definition(object):
             else:
                 error_msg = f"{self.log_entry_key}  Update data task failed with details below: \n" \
                             f"Raw Error: {inserted_results_nt.except_obj}\n" \
-                            f"Traceback: {traceback.print_exc()}\n" \
                             f"Attributes for exception: {dir(inserted_results_nt.except_obj)}\n" \
+                            f"Exception.orig: {inserted_results_nt.except_obj.orig}\n" \
                             f"Attributes for exception.orig: {dir(inserted_results_nt.except_obj.orig)}\n" \
-                            f"Error code: {inserted_results_nt.except_obj.orig.pgcode}\n" \
-                            f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
+                            f"Error code: {inserted_results_nt.except_obj.orig.code}\n" \
                             f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n"
 
-                kpi_pipeline_app.logger.error(error_msg)
+                kpi_pipeline_app.logger.exception(error_msg)
                 email_subj = f"Critical Error: Insert Error for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
                 to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
                 body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \
@@ -635,8 +659,9 @@ class Definition(object):
                 return self._override_stuck(min_date, max_date)
             else:
                 # INFO:  need alternative action for when enable override is true, but the pull_window_end is not less than now.
-                kpi_pipeline_app.logger.debug(
-                    f"{self.log_entry_key} - evaluate stuck called Enable Override configured, but end date of {self.pull_window_end} is still in future")
+                if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 2:
+                    kpi_pipeline_app.logger.info(
+                        f"{self.log_entry_key} - evaluate stuck called Enable Override configured, but end date of {self.pull_window_end} is still in future")
                 self.time_agg_update_template["time_agg_details_to_update"] = dict(
                     T_LAST_RUN_UTC=min_date.strftime("%Y-%m-%d %H:%M:%S"),
                     LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
@@ -658,7 +683,8 @@ class Definition(object):
             #  LAST_RUN_UTC then there was a problem updating the last run utc after data was
             #  inserted into the KPI Results table then we need to update it with the min(max_kpi_group_date_rows_list).
             if min_date > self.last_run_datetime:
-                kpi_pipeline_app.logger.debug(
+                if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 2:
+                    kpi_pipeline_app.logger.info(
                     f"{self.log_entry_key} - Task to update data "
                     f"inserted no records, but last_run_utc was updated to {min_date}")
                 self.time_agg_update_template["time_agg_details_to_update"] = dict(

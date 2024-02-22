@@ -2,6 +2,8 @@ import json
 from datetime import datetime, timedelta
 from typing import Union
 from flask import current_app as kpi_pipeline_app
+
+from kpi_pipeline import DynamicConfig
 from kpi_pipeline.common import Common
 from kpi_pipeline.exceptions import WriteAttributeError
 
@@ -61,7 +63,8 @@ class Validation(object):
 
             if (self.__def_inst.days_to_pull - 1) <= delta.days <= self.__def_inst.days_to_pull:
                 # INFO: Less than a day before it gets stuck so let's warn as such.
-                kpi_pipeline_app.logger.debug(f"{self.log_entry_key} 1 day notification requirements met")
+                if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                    kpi_pipeline_app.logger.info(f"{self.log_entry_key} 1 day notification requirements met")
                 email_subject = f"Critical | KPI ID:{self.__def_inst.kpi_def.get('kpi_id')} | " \
                                 f"Time Agg: {self.__def_inst.time_agg} has less than one 1 day before no " \
                                 f"new data generation."
@@ -86,7 +89,8 @@ class Validation(object):
                 threshold = self.__def_inst.kpi_time_agg_dict.get(self.__def_inst.time_agg).get(
                     'THRESHOLD_OVERRIDE', self.time_agg_thresholds.get(self.__def_inst.time_agg))
                 if delta.days >= threshold:
-                    kpi_pipeline_app.logger.debug(f"{self.log_entry_key} Disable Time Aggregation requirements met")
+                    if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                        kpi_pipeline_app.logger.info(f"{self.log_entry_key} Disable Time Aggregation requirements met")
                     email_subject = f"Warning | KPI ID:{self.__def_inst.kpi_def.get('kpi_id')} | Time Agg: {self.__def_inst.time_agg} may be stuck."
                     to_address = self.__def_inst.kpi_def.get("runerr_alert_email_addr").split(",")
                     email_body = f"KPI Name: {self.__def_inst.kpi_def.get('kpi_name')} has crossed its update threshold and may be " \

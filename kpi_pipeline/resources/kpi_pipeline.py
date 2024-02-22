@@ -12,6 +12,7 @@ from kpi_pipeline.resources import kpi_oracle_pipeline_parser
 from kpi_pipeline.resources.errors import InternalServerError
 from kpi_pipeline.services.email import EmailServices
 from kpi_pipeline import DynamicConfig
+from uscc_measurement_capture.factory.measurement import services
 
 
 class KpiPipeline(Resource):
@@ -67,7 +68,5 @@ class KpiPipeline(Resource):
                 raise InternalServerError
         else:
             raise InternalServerError
-        if self.definition_instance.last_measurement.get("measurement_value") is None:
-            kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed")
-        else:
-            kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed : {self.definition_instance.last_measurement.get('measurement_name')} had value : {self.definition_instance.last_measurement.get('measurement_value')}")
+
+        kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed")
