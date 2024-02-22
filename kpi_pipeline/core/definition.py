@@ -58,7 +58,7 @@ class Definition(object):
         self._parse_kpi_def_resp()
         self.kpi_measurements_enabled = DynamicConfig.config_map_tuple.config_map_dict.get("KPI_MEASUREMENT_DETAIL")
         self._measurement_dict: dict = dict(kpi_id=self._kpi_id, time_aggregation=self.time_agg,
-                                           instance_id=self._instance_id, measurement_time=None, measurement_name=None,
+                                            instance_id=self._instance_id, measurement_time=None, measurement_name=None,
                                             measurement_value=None, measurement_type=None,
                                             last_run_utc=self.last_run_datetime)
         self._kpi_measurements = KpiMeasurements(copy.deepcopy(self._measurement_dict))
@@ -398,10 +398,9 @@ class Definition(object):
                         f"{self.log_entry_key} - Populated SQL Query Template that generated this condition:\n{self.sql_statement}")
                 return False
         except RetrieveSourceDataError as excp:
-            kpi_pipeline_app.logger.error(
+            kpi_pipeline_app.logger.exception(
                 f"{self.log_entry_key}  Exception type: {type(excp)} Exception type name: {type(excp).__name__} retrieving source data "
-                f"encountered a database error {excp}: "
-                f"\n Traceback: {traceback.print_exc()}\r\n"
+                f"encountered a database error."
             )
             email_subj = f"Critical Error: Impala KPI Pipeline encountered Unknown Database Exception Retrieving data for {self.log_entry_key}"
             to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
@@ -583,35 +582,30 @@ class Definition(object):
 
         if not inserted_results_nt.return_code:
             if isinstance(inserted_results_nt.except_obj, IntegrityError):
-                kpi_pipeline_app.logger.error(f"{self.log_entry_key}  "
-                                              f"Integrity Error occurred inserting curated KPI Results data "
-                                              f"Name: {self.kpi_def.get('kpi_name')} | using Methodology Type | "
-                                              f"ID: {self.methodology_type_dict.get('methodology_id')} | Name: {self.methodology_type_dict.get('methodology_name')}"
-                                              f"Exception type: {type(inserted_results_nt.except_obj)} Exception type name: {type(inserted_results_nt.except_obj).__name__} occurred while retrieving source data for KPI ID: {self.kpi_def.get('kpi_id')}\n\n" 
-                                              f"\nTraceback: {traceback.print_exc()}\r\n" )
+                kpi_pipeline_app.logger.exception(f"{self.log_entry_key} Integrity Error occurred inserting curated KPI "
+                                                  f"Results data. KPI Name: {self.kpi_def.get('kpi_name')} | "
+                                                  f"using Methodology Type | ID: {self.methodology_type_dict.get('methodology_id')}"
+                                                  f" | Name: {self.methodology_type_dict.get('methodology_name')}")
                 email_subj = f"Integrity Violation with KPI Methodology Type {self.methodology_type_dict.get('methodology_id')}:{self.methodology_type_dict.get('methodology_name')}"
                 to_address = self.methodology_type_dict.get("owner_email_addr").split(",")
                 self.list_o_cc_addrs.extend(
                     self.methodology_type_dict.get("supported_by_email_addr").split(","))
-                email_body = f"Error code: {inserted_results_nt.except_obj.code}\n" \
+                email_body = f"Error code: {inserted_results_nt.except_obj.orig.code}\n" \
                              f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
                              f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
-                             #f"Error Message: {inserted_results_nt.except_obj.orig.pgerror}\n" \
                 Common.create_email(email_subj, to_addrs=to_address, body_content=email_body,
                                     cc_addrs=self.list_o_cc_addrs)
                 raise InternalServerError
             else:
                 error_msg = f"{self.log_entry_key}  Update data task failed with details below: \n" \
                             f"Raw Error: {inserted_results_nt.except_obj}\n" \
-                            f"Traceback: {traceback.print_exc()}\n" \
                             f"Attributes for exception: {dir(inserted_results_nt.except_obj)}\n" \
                             f"Exception.orig: {inserted_results_nt.except_obj.orig}\n" \
                             f"Attributes for exception.orig: {dir(inserted_results_nt.except_obj.orig)}\n" \
-                            f"Error code: {inserted_results_nt.except_obj.code}\n" \
+                            f"Error code: {inserted_results_nt.except_obj.orig.code}\n" \
                             f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n"
 
-
-                kpi_pipeline_app.logger.error(error_msg)
+                kpi_pipeline_app.logger.exception(error_msg)
                 email_subj = f"Critical Error: Insert Error for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
                 to_address = DynamicConfig.config_map_tuple.config_map_dict.get("kpi_platform_maintainers")
                 body_content = f"Retrieving Max Dates by Kpi Group from the curated KPI results for " \

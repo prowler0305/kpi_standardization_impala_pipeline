@@ -6,7 +6,7 @@ from flask import current_app as kpi_pipeline_app
 
 from sqlalchemy.exc import IntegrityError, DBAPIError, DatabaseError, OperationalError
 from typing import Union
-from kpi_pipeline import db
+from kpi_pipeline import db, DynamicConfig
 from kpi_pipeline.exceptions import WriteAttributeError
 
 
@@ -129,8 +129,8 @@ class Results(object):
                 db.engine.execute("select 1")
 
         except DBAPIError as excp:
-            if excp.connection_invalidated:
-                kpi_pipeline_app.logger.debug(
+            if excp.connection_invalidated and int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 4:
+                kpi_pipeline_app.logger.info(
                     f"{self.log_entry_key} error connecting to db. connection invalidated - next call should work")
         try:
             db.engine.execute(KpiResultsTblClass.__table__.insert(), self._original_results)
