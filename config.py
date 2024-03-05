@@ -56,7 +56,7 @@ class BaseConfig:
 
 
 class LocalConfig(BaseConfig):
-    DEBUG = strtobool(os.environ.get("DEBUG", "False"))
+    DEBUG = strtobool(os.environ.get("DEBUG", "True"))
     PORT = int(os.environ.get("PORT", 5000))
     HOST = os.environ.get("HOST") or "localhost"
     PREFERRED_URL_SCHEME = "http"

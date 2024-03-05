@@ -24,12 +24,8 @@ def create_app() -> Manager:
 
     :return:
     """
-    logging.basicConfig(format='%(asctime)s: %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s')
     kpi_pipeline_app = Flask(__name__)
     kpi_pipeline_app.config.from_object(os.environ.get('app_env'))
-    kpi_pipeline_app.logger.setLevel(logging.INFO)
-    if kpi_pipeline_app.debug:
-        kpi_pipeline_app.logger.setLevel(logging.DEBUG)
 
     global src_scoped_sessions
     Mail(kpi_pipeline_app)
@@ -48,6 +44,8 @@ def create_app() -> Manager:
             from . import app_handlers
             from kpi_pipeline.resources import kpi_pipeline_api
         kpi_pipeline_api.init_app(kpi_pipeline_app)
+    logging.basicConfig(format='%(asctime)s: %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s')
+    kpi_pipeline_app.logger.setLevel(logging.INFO)
     kpi_pipeline_app.logger.info(f"App Environment configured with {os.environ.get('app_env')} settings.")
     kpi_pipeline_app.logger.info(f"Pipeline DB Backend configured to use {kpi_pipeline_app.config.get('BACKEND_DB_VENDOR').lower()}")
     kpi_pipeline_app.logger.info(f"Pod - {os.getenv('POD_NAME')} running in namespace: {os.getenv('POD_NAMESPACE')}")

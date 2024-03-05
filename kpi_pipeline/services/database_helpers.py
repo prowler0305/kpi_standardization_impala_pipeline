@@ -50,7 +50,7 @@ class DatabaseHelper(object):
                 else:
                     db_engine = create_engine(connection_string)
             else:
-                if os.environ.get("app_env") == "config.DevelopmentConfig":
+                if os.environ.get("app_env") == "config.LocalConfig":
                     connection_args.pop("ca_cert")
                 if os.environ.get("POOL_LOGGING_LEVEL", "INFO") == "DEBUG":
                     db_engine = create_engine(connection_string, connect_args=connection_args, echo=False,
