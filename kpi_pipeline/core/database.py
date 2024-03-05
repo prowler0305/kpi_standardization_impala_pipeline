@@ -254,13 +254,16 @@ class Database(object):
                     f"{self.log_entry_key} Previously unidentified error type {type(qe)} having ExceptionName {type(qe).__name__} occured executing query for source data.\n{str(qe)}")
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} db_session attributes: {dir(db_session)}")
                 return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
-            exec_duration = (datetime.utcnow() - start_exec_time).total_seconds()
+            exec_duration = self._kpi_measurements_new.time_duration(start_time=start_exec_time)
             if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
                 kpi_pipeline_app.logger.info(
                 f"{self.log_entry_key} Execution of query completed in {exec_duration} seconds.")
-            self._kpi_measurement.add(measurement_name, exec_duration, 'Duration')
-            self._kpi_measurements_new.keep_measurement(measurement_name, exec_duration, 'Duration')
-            #self._kpi_measurement_new.persist_measurement()
+            self._kpi_measurements_new.keep_measurement(attribute_key="source_query_exec",
+                                                        measurement_name=measurement_name,
+                                                        measurement_value=exec_duration,
+                                                        measurement_type="Duration",
+                                                        measurement_time=datetime.utcnow())
+            self._kpi_measurements_new.persist_measurement(attribute_key="source_query_exec")
             if 'result' in locals() or 'result' in globals():
                 start_fetch_time = datetime.utcnow()
                 try:
@@ -281,20 +284,29 @@ class Database(object):
                     kpi_pipeline_app.logger.error(
                         f"{self.log_entry_key} Uncaught error type {type(qe)} having ExceptionName {type(qe).__name__} occurred fetching source data.\n{str(qe)}")
                     return source_data_tuple(results_obj=qe, num_rows=None, fetch_duration=None, retrieve_success=False)
-                fetch_duration = (datetime.utcnow() - start_fetch_time).total_seconds()
+                measurement_name = "Source Result Fetch Duration"
+                fetch_duration = self._kpi_measurements_new.time_duration(start_time=start_fetch_time)
                 if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
                     kpi_pipeline_app.logger.info(
                     f"{self.log_entry_key} Fetch of data completed in {fetch_duration} seconds.")
-                self._kpi_measurement.add('Source Result Fetch Duration', fetch_duration, 'Duration')
-                self._kpi_measurement.add('Source Result Fetch Records', len(results_fetched), 'Record Count')
-                self._kpi_measurements_new.keep_measurement('Source Result Fetch Duration', fetch_duration, 'Duration')
-                self._kpi_measurements_new.keep_measurement('Source Result Fetch Records', len(results_fetched), 'Record Count')
-                #self._kpi_measurements_new.persist_measurement()
+                self._kpi_measurements_new.keep_measurement(attribute_key="source_result_fetch",
+                                                            measurement_name=measurement_name,
+                                                            measurement_value=fetch_duration,
+                                                            measurement_type="Duration",
+                                                            measurement_time=datetime.utcnow())
+                self._kpi_measurements_new.persist_measurement(attribute_key="source_result_fetch")
+                measurement_name = "Source Result Fetch Records"
+                self._kpi_measurements_new.keep_measurement(attribute_key="source_result_records",
+                                                            measurement_name=measurement_name,
+                                                            measurement_value=self._kpi_measurements_new.count_rows(count_obj=results_fetched),
+                                                            measurement_type="Record Count",
+                                                            measurement_time=datetime.utcnow())
+                self._kpi_measurements_new.persist_measurement(attribute_key="source_result_records")
                 retrieve_duration = (datetime.utcnow() - start_retrieve_time).total_seconds()
             else:
                 kpi_pipeline_app.logger.error(f"{self.log_entry_key} Error creating result variable.")
                 return source_data_tuple(results_obj=None, num_rows=None, fetch_duration=None, retrieve_success=False)
-        return source_data_tuple(results_obj=results_fetched, num_rows=len(results_fetched),
+        return source_data_tuple(results_obj=results_fetched, num_rows=self._kpi_measurements_new.count_rows(count_obj=results_fetched),
                                  fetch_duration=retrieve_duration, retrieve_success=True)
 
     @staticmethod
