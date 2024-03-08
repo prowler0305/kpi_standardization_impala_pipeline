@@ -24,6 +24,7 @@ def create_app() -> Manager:
 
     :return:
     """
+    logging.basicConfig(format='%(asctime)s: %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s')
     kpi_pipeline_app = Flask(__name__)
     kpi_pipeline_app.config.from_object(os.environ.get('app_env'))
 
@@ -35,8 +36,12 @@ def create_app() -> Manager:
     migrate.init_app(kpi_pipeline_app, db, compare_type=True)
     manager.add_command("db", MigrateCommand)
     if "runserver" in sys.argv:
-        manager.add_command("runserver", Server(use_debugger=kpi_pipeline_app.config.get("DEBUG"),
-                                                threaded=kpi_pipeline_app.config.get('THREADED'),
+        # manager.add_command("runserver", Server(use_debugger=kpi_pipeline_app.config.get("DEBUG"),
+        #                                         threaded=kpi_pipeline_app.config.get('THREADED'),
+        #                                         port=kpi_pipeline_app.config.get('PORT'),
+        #                                         host=kpi_pipeline_app.config.get('HOST'),
+        #                                         use_reloader=kpi_pipeline_app.config.get('USE_RELOADER')))
+        manager.add_command("runserver", Server(threaded=kpi_pipeline_app.config.get('THREADED'),
                                                 port=kpi_pipeline_app.config.get('PORT'),
                                                 host=kpi_pipeline_app.config.get('HOST'),
                                                 use_reloader=kpi_pipeline_app.config.get('USE_RELOADER')))
@@ -44,7 +49,7 @@ def create_app() -> Manager:
             from . import app_handlers
             from kpi_pipeline.resources import kpi_pipeline_api
         kpi_pipeline_api.init_app(kpi_pipeline_app)
-    logging.basicConfig(format='%(asctime)s: %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s')
+
     kpi_pipeline_app.logger.setLevel(logging.INFO)
     kpi_pipeline_app.logger.info(f"App Environment configured with {os.environ.get('app_env')} settings.")
     kpi_pipeline_app.logger.info(f"Pipeline DB Backend configured to use {kpi_pipeline_app.config.get('BACKEND_DB_VENDOR').lower()}")

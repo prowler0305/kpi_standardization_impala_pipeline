@@ -20,6 +20,7 @@ from kpi_pipeline.services.results_database import KpiResults
 from kpi_pipeline.services.kpi_measurements import KpiMeasurements
 from uscc_measurement_capture.factory.measurement import services
 
+
 class Database(object):
     """
     Encapsulates method and attributes needed for Database interaction with processing a KPI ID.
