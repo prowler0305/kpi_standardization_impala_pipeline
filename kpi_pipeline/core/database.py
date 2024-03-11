@@ -34,11 +34,11 @@ class Database(object):
         self._log_entry_key = log_entry_key
         self._db_session = None
         self._kpi_measurement: KpiMeasurements = kpi_measurement
-        self.measurement_config = dict(
-            persistence_rest_api=kpi_pipeline_app.config.get("KPI_REST_API_BASE_URL"),
-            measurement_dict=self._kpi_measurement.measurement_dict
-            )
-        self._kpi_measurements_new = services.get("KPI", config=self.measurement_config)
+        # self.measurement_config = dict(
+        #     persistence_rest_api=kpi_pipeline_app.config.get("KPI_REST_API_BASE_URL"),
+        #     measurement_dict=self._kpi_measurement.measurement_dict
+        #     )
+        self._kpi_measurements_new = services.get("KPI")
 
     @property
     def log_entry_key(self) -> Union[None, str]:
@@ -263,7 +263,8 @@ class Database(object):
                                                         measurement_name=measurement_name,
                                                         measurement_value=exec_duration,
                                                         measurement_type="Duration",
-                                                        measurement_time=datetime.utcnow())
+                                                        measurement_time=datetime.utcnow(),
+                                                        **self._kpi_measurement.measurement_dict)
             self._kpi_measurements_new.persist_measurement(attribute_key="source_query_exec")
             if 'result' in locals() or 'result' in globals():
                 start_fetch_time = datetime.utcnow()
@@ -294,14 +295,16 @@ class Database(object):
                                                             measurement_name=measurement_name,
                                                             measurement_value=fetch_duration,
                                                             measurement_type="Duration",
-                                                            measurement_time=datetime.utcnow())
+                                                            measurement_time=datetime.utcnow(),
+                                                            **self._kpi_measurement.measurement_dict)
                 self._kpi_measurements_new.persist_measurement(attribute_key="source_result_fetch")
                 measurement_name = "Source Result Fetch Records"
                 self._kpi_measurements_new.keep_measurement(attribute_key="source_result_records",
                                                             measurement_name=measurement_name,
                                                             measurement_value=self._kpi_measurements_new.count_rows(count_obj=results_fetched),
                                                             measurement_type="Record Count",
-                                                            measurement_time=datetime.utcnow())
+                                                            measurement_time=datetime.utcnow(),
+                                                            **self._kpi_measurement.measurement_dict)
                 self._kpi_measurements_new.persist_measurement(attribute_key="source_result_records")
                 retrieve_duration = (datetime.utcnow() - start_retrieve_time).total_seconds()
             else:
