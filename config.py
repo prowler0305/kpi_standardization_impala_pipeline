@@ -19,7 +19,7 @@ class BaseConfig:
                                                                       os.environ.get('db_host'),
                                                                       os.environ.get('db_port'),
                                                                       os.environ.get('db_name'))
-    SQLALCHEMY_ORACLE_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))'.format(
+    SQLALCHEMY_ORACLE_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))/?encoding=UTF-8&nencoding=UTF-8'.format(
         os.environ.get('db_user'), os.environ.get('db_pass'),
         os.environ.get('db_host'), os.environ.get('db_port'),
         SERVICE_NAME)
