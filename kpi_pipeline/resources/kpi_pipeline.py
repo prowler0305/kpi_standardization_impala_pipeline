@@ -70,3 +70,10 @@ class KpiPipeline(Resource):
             raise InternalServerError
 
         kpi_pipeline_app.logger.info(f"{self.definition_instance.log_entry_key} Processing Completed")
+        self.definition_instance.kpi_measurements_svc.persist_all_measurement(attribute_key_identifier=instance_key,
+                                                                               cleanup="Final")
+        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 5:
+            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) == 5:
+                kpi_pipeline_app.logger.info(f"KpiMeasurementService Structures for instance id {instance_key}: {self.definition_instance.kpi_measurements_svc.dump_measurements(attribute_key_identifier=instance_key)}")
+            else:
+                kpi_pipeline_app.logger.info(f"KpiMeasurementService Structures: {self.definition_instance.kpi_measurements_svc.dump_measurements()}")

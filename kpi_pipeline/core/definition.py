@@ -62,9 +62,8 @@ class Definition(object):
         self._kpi_measurements = KpiMeasurements(copy.deepcopy(self._measurement_dict))
         self.measurement_config = dict(
             persistence_rest_api=kpi_pipeline_app.config.get("KPI_REST_API_BASE_URL"),
-            # measurement_dict=self._measurement_dict
         )
-        self._kpi_measurements_new = services.get("KPI", config=self.measurement_config)
+        self._kpi_measurements_svc = services.get("KPI", config=self.measurement_config)
         self.__database_instance = Database(tmp_log_key, kpi_measurement=self._kpi_measurements)
         self._max_kpi_group_date_after_update_dict: Union[None, dict] = None
 
@@ -211,6 +210,10 @@ class Definition(object):
     @property
     def last_measurement(self) -> Union[dict, None]:
         return self._kpi_measurements.getlast()
+
+    @property
+    def kpi_measurements_svc(self):
+        return self._kpi_measurements_svc
 
     @validation_instance.setter
     def validation_instance(self, value):
@@ -374,19 +377,26 @@ class Definition(object):
                 return False
             # self._kpi_measurements.add('Overall Retrieve Results Duration', retrieve_duration, 'Duration')
             # self._kpi_measurements.add('Overall Retrieve Record Count Returned', retrieved_results.num_rows, 'Record Count')
-            self._kpi_measurements_new.keep_measurement(attribute_key="overall_retrieve_results",
-                                                        measurement_name="Overall Retrieve Results Duration",
-                                                        measurement_value=self._kpi_measurements_new.time_duration(start_time=retrieve_start),
-                                                        measurement_type="Duration",
-                                                        measurement_time=datetime.utcnow(),
-                                                        **self._kpi_measurements.measurement_dict)
-            self._kpi_measurements_new.keep_measurement(attribute_key="overall_retrieve_records",
-                                                        measurement_name="Overall Retrieve Record Count",
-                                                        measurement_value=retrieved_results.num_rows,
-                                                        measurement_type="Record Count",
-                                                        measurement_time=datetime.utcnow(),
-                                                        **self._kpi_measurements.measurement_dict)
-            self._kpi_measurements_new.persist_all_measurement()
+            self._kpi_measurements_svc.keep_measurement(
+                attribute_key=f"overall_retrieve_results_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+                measurement_name="Overall Retrieve Results Duration",
+                measurement_value=self._kpi_measurements_svc.time_duration(start_time=retrieve_start),
+                measurement_type="Duration",
+                measurement_time=datetime.utcnow(),
+                **self._kpi_measurements.measurement_dict)
+            self._kpi_measurements_svc.keep_measurement(
+                attribute_key=f"overall_retrieve_records_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+                measurement_name="Overall Retrieve Record Count",
+                measurement_value=retrieved_results.num_rows,
+                measurement_type="Record Count",
+                measurement_time=datetime.utcnow(),
+                **self._kpi_measurements.measurement_dict)
+            self._kpi_measurements_svc.persist_measurement(
+                attribute_key=f"overall_retrieve_results_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+                cleanup="True")
+            self._kpi_measurements_svc.persist_measurement(
+                attribute_key=f"overall_retrieve_records_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+                cleanup="True")
             if retrieved_results.num_rows > 0:
                 if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
                     kpi_pipeline_app.logger.info(f"{self.log_entry_key}  - {retrieved_results.num_rows} records retrieved")
@@ -441,13 +451,19 @@ class Definition(object):
                 f"{self.log_entry_key}  \n max_kpi_group_date_query: {str(max_kpi_group_date_query)}")
         getmaxgroupdate_start = datetime.utcnow()
         self._max_kpi_group_date_rows_list = DatabaseHelper.run_query(max_kpi_group_date_query, self.log_entry_key)
-        self._kpi_measurements_new.keep_measurement(attribute_key="max_prev_results_duration",
-                                                    measurement_name="Max Previously written GroupDates Results Duration",
-                                                    measurement_value=self._kpi_measurements_new.time_duration(start_time=getmaxgroupdate_start),
-                                                    measurement_type="Duration",
-                                                    measurement_time=datetime.utcnow(),
-                                                    **self._kpi_measurements.measurement_dict)
-        self._kpi_measurements_new.persist_measurement(attribute_key="max_prev_results_duration")
+
+        self._kpi_measurements_svc.keep_measurement(
+            attribute_key=f"max_prev_results_duration_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+            measurement_name="Max Previously written GroupDates Results Duration",
+            measurement_value=self._kpi_measurements_svc.time_duration(start_time=getmaxgroupdate_start),
+            measurement_type="Duration",
+            measurement_time=datetime.utcnow(),
+            **self._kpi_measurements.measurement_dict)
+
+        self._kpi_measurements_svc.persist_measurement(
+            attribute_key=f"max_prev_results_duration_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+            cleanup="True")
+
         if self.max_kpi_group_date_rows_list is None:
             kpi_pipeline_app.logger.critical(
                 f"{self.log_entry_key} Problem retrieving max KPI group values from kpi_results table BEFORE table update.")
@@ -469,21 +485,32 @@ class Definition(object):
         safety_multiplier = 2
         start_prep_time = datetime.utcnow()
         self.max_kpi_group_date_after_update_dict = self.__results_instance.prep_results(self.max_kpi_group_date_rows_list)
-        self._kpi_measurements_new.keep_measurement(attribute_key="prep_results_duration",
-                                                    measurement_name="Prep Results Duration",
-                                                    measurement_value=self._kpi_measurements_new.time_duration(
-                                                        start_time=start_prep_time),
-                                                    measurement_type="Duration",
-                                                    measurement_time=datetime.utcnow(),
-                                                    **self._kpi_measurements.measurement_dict)
-        self._kpi_measurements_new.keep_measurement(attribute_key="prep_results_record_count",
-                                                    measurement_name='Results Prep Record Count Returned',
-                                                    measurement_value=self._kpi_measurements_new.count_rows(
-                                                        count_obj=self.__results_instance.original_results),
-                                                    measurement_type='Record Count',
-                                                    measurement_time=datetime.utcnow(),
-                                                    **self._kpi_measurements.measurement_dict)
-        self._kpi_measurements_new.persist_all_measurement()
+
+        self._kpi_measurements_svc.keep_measurement(
+            attribute_key=f"prep_results_duration_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+            measurement_name="Prep Results Duration",
+            measurement_value=self._kpi_measurements_svc.time_duration(
+                start_time=start_prep_time),
+            measurement_type="Duration",
+            measurement_time=datetime.utcnow(),
+            **self._kpi_measurements.measurement_dict)
+
+        self._kpi_measurements_svc.keep_measurement(
+            attribute_key=f"prep_results_record_count_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+            measurement_name='Results Prep Record Count Returned',
+            measurement_value=self._kpi_measurements_svc.count_rows(
+                count_obj=self.__results_instance.original_results),
+            measurement_type='Record Count',
+            measurement_time=datetime.utcnow(),
+            **self._kpi_measurements.measurement_dict)
+
+        self._kpi_measurements_svc.persist_measurement(
+            attribute_key=f"prep_results_duration_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+            cleanup="True")
+
+        self._kpi_measurements_svc.persist_measurement(
+            attribute_key=f"prep_results_record_count_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+            cleanup="True")
         # INFO: After prep_results, all remaining entries in results_instance.original_results should have dates more
         #  recent than the last_run_utc for this kpi_id
         if len(self.__results_instance.original_results) > 0:
@@ -494,21 +521,26 @@ class Definition(object):
             start_insert_time = datetime.utcnow()
             self.__results_instance.insert_kpi_results()
             if self.__results_instance.inserted_tuple.return_code:
-                self._kpi_measurements_new.keep_measurement(attribute_key="insert_results_duration",
+                self._kpi_measurements_svc.keep_measurement(attribute_key=f"insert_results_duration_{self._kpi_measurements.measurement_dict.get('instance_id')}",
                                                             measurement_name="Insert Results Duration",
-                                                            measurement_value=self._kpi_measurements_new.time_duration(
+                                                            measurement_value=self._kpi_measurements_svc.time_duration(
                                                                 start_time=start_insert_time),
                                                             measurement_type="Duration",
                                                             measurement_time=datetime.utcnow(),
                                                             **self._kpi_measurements.measurement_dict)
-                self._kpi_measurements_new.keep_measurement(attribute_key="insert_results_count",
+                self._kpi_measurements_svc.keep_measurement(attribute_key=f"insert_results_count_{self._kpi_measurements.measurement_dict.get('instance_id')}",
                                                             measurement_name="Insert Results Records Inserted",
-                                                            measurement_value=self._kpi_measurements_new.count_rows(
+                                                            measurement_value=self._kpi_measurements_svc.count_rows(
                                                                 count_obj=self.__results_instance.original_results),
                                                             measurement_type="Record Count",
                                                             measurement_time=datetime.utcnow(),
                                                             **self._kpi_measurements.measurement_dict)
-                self._kpi_measurements_new.persist_all_measurement()
+                self._kpi_measurements_svc.persist_measurement(
+                    attribute_key=f"insert_results_duration_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+                    cleanup="True")
+                self._kpi_measurements_svc.persist_measurement(
+                    attribute_key=f"insert_results_count_{self._kpi_measurements.measurement_dict.get('instance_id')}",
+                    cleanup="True")
                 if len(self.max_kpi_group_date_after_update_dict) > 0:
                     # INFO: Everything with the results was good. Let's check thresholds in case we need to warn someone.
                     enable_override = self.kpi_time_agg_dict.get(self.time_agg).get("ENABLE_OVERRIDE", False)

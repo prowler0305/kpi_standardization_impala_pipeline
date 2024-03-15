@@ -42,7 +42,7 @@ thrift==0.16.0
 thrift-sasl==0.4.3
 tldextract==3.1.0
 typing-extensions==3.10.0.0
-uscc-measurement-capture==0.1.0
+uscc-measurement-capture==0.2.0
 urllib3==1.26.4
 Werkzeug==1.0.1
 zipp==3.4.1
