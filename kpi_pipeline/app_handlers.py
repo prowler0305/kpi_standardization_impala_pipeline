@@ -1,3 +1,5 @@
+import logging
+
 from flask import current_app as kpi_pipeline_app
 
 import kpi_pipeline.services.database_helpers as db_helper
@@ -48,6 +50,9 @@ def override_app_log_level():
     """
     kpi_pipeline_app.logger.setLevel(
         DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_level", "INFO").upper())
+    logging.getLogger('measure_logger').setLevel(DynamicConfig.config_map_tuple.config_map_dict.get("measure_logger",
+                                                                                                    DynamicConfig.config_map_tuple.config_map_dict.get(
+                                                                                                        "kpi_logging_level")).upper())
 
 
 """
