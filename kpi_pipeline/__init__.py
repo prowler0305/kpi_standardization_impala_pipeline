@@ -5,8 +5,9 @@ import sys
 from collections import namedtuple
 from distutils.util import strtobool
 from json import JSONDecodeError
+from logging.config import dictConfig
 
-from flask import Flask, current_app as pipeline_app
+from flask import Flask, current_app as pipeline_app, logging as flog
 from flask_mail import Mail
 from flask_migrate import Migrate, MigrateCommand
 from flask_script import Manager, Server
@@ -24,7 +25,6 @@ def create_app() -> Manager:
 
     :return:
     """
-    logging.basicConfig(format='%(asctime)s: %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s')
     kpi_pipeline_app = Flask(__name__)
     kpi_pipeline_app.config.from_object(os.environ.get('app_env'))
 
@@ -50,7 +50,7 @@ def create_app() -> Manager:
             from kpi_pipeline.resources import kpi_pipeline_api
         kpi_pipeline_api.init_app(kpi_pipeline_app)
 
-    kpi_pipeline_app.logger.setLevel(logging.INFO)
+    flog.default_handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)s %(module)s|%(funcName)s|%(lineno)d: %(message)s"))
     kpi_pipeline_app.logger.info(f"App Environment configured with {os.environ.get('app_env')} settings.")
     kpi_pipeline_app.logger.info(f"Pipeline DB Backend configured to use {kpi_pipeline_app.config.get('BACKEND_DB_VENDOR').lower()}")
     kpi_pipeline_app.logger.info(f"Pod - {os.getenv('POD_NAME')} running in namespace: {os.getenv('POD_NAMESPACE')}")
