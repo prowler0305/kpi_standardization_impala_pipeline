@@ -552,13 +552,9 @@ class Definition(object):
 
                     if last_run_datetime_after_update_min > self.last_run_datetime:
                         # INFO: Update KPI_DEFINITION kpi_time_agg_json with new T_LAST_RUN_UTC for the execution time_agg
-                        # INFO:  Check if the last_run_utc+(days_to_pull * safety_multiplier) is less than current time then force the last_run_utc to move the whole amount of the days to pull window to get kpi's caught up faster
-                        if self.pull_window_end + timedelta(
-                                minutes=self.days_to_pull * 24 * 60 * safety_multiplier) < datetime.utcnow():
-                            last_run_datetime_after_update_min = self.pull_window_end
-                            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
-                                kpi_pipeline_app.logger.info(
-                                f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")
+                        if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 4:
+                            kpi_pipeline_app.logger.info(
+                            f"{self.log_entry_key}  - last_run_utc set to  {last_run_datetime_after_update_min}")
                         self.time_agg_update_template["time_agg"] = self.time_agg
                         self.time_agg_update_template["time_agg_details_to_update"] = dict(
                             T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
@@ -580,38 +576,38 @@ class Definition(object):
                             f"{self.log_entry_key} The max date per kpi group list less than or equal to the current last_run_utc value, "
                             f"{len(self.__results_instance.original_results)} records were inserted in {self.__results_instance.inserted_tuple.insert_duration} time."
                         )
-
-                        self.time_agg_update_template["time_agg"] = self.time_agg
-                        # INFO:  Check if the last_run_utc+(days_to_pull * safety_multiplier) is less than current time then force the last_run_utc to move the whole amount of the days to pull window to get kpi's caught up faster
-                        if self.pull_window_end + timedelta(
-                                minutes=self.days_to_pull * 24 * 60 * safety_multiplier) < datetime.utcnow():
-                            last_run_datetime_after_update_min = self.pull_window_end
-                            if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
-                                kpi_pipeline_app.logger.info(
-                                f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")
-                            self.time_agg_update_template["time_agg_details_to_update"] = dict(
-                                T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
-                                LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
-                                FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
-                                FETCHED_ROWS=f"{self.__results_instance.rows_fetched}",
-                                INSERT_DURATION=f"{self.__results_instance.inserted_tuple.insert_duration}",
-                                INSERTED_ROWS=f"{len(self.__results_instance.original_results)}")
-
-                        else:
-                            self.time_agg_update_template["time_agg_details_to_update"] = dict(
-                                LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
-                                FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
-                                FETCHED_ROWS=f"{self.__results_instance.rows_fetched}",
-                                INSERT_DURATION=f"{self.__results_instance.inserted_tuple.insert_duration}",
-                                INSERTED_ROWS=f"{len(self.__results_instance.original_results)}")
-
-                        kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
-                                                kpi_time_agg_json=json.dumps(self.time_agg_update_template))
-                        update_resp_tuple = self._kpi_rest_api.update_kpi(update_payload=kpi_def_put_dict)
-                        if not update_resp_tuple.return_code:
-                            raise InternalServerError
-                        else:
-                            return True
+                        return False
+                        # self.time_agg_update_template["time_agg"] = self.time_agg
+                        # # INFO:  Check if the last_run_utc+(days_to_pull * safety_multiplier) is less than current time then force the last_run_utc to move the whole amount of the days to pull window to get kpi's caught up faster
+                        # if self.pull_window_end + timedelta(
+                        #         minutes=self.days_to_pull * 24 * 60 * safety_multiplier) < datetime.utcnow():
+                        #     last_run_datetime_after_update_min = self.pull_window_end
+                        #     if int(DynamicConfig.config_map_tuple.config_map_dict.get("kpi_logging_detail_level")) >= 3:
+                        #         kpi_pipeline_app.logger.info(
+                        #         f"{self.log_entry_key}  - Auto Aging used last_run_utc set to  {last_run_datetime_after_update_min}")
+                        #     self.time_agg_update_template["time_agg_details_to_update"] = dict(
+                        #         T_LAST_RUN_UTC=last_run_datetime_after_update_min.strftime("%Y-%m-%d %H:%M:%S"),
+                        #         LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+                        #         FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+                        #         FETCHED_ROWS=f"{self.__results_instance.rows_fetched}",
+                        #         INSERT_DURATION=f"{self.__results_instance.inserted_tuple.insert_duration}",
+                        #         INSERTED_ROWS=f"{len(self.__results_instance.original_results)}")
+                        #
+                        # else:
+                        #     self.time_agg_update_template["time_agg_details_to_update"] = dict(
+                        #         LAST_RUN_COMPLETION_TIME=f"{datetime.utcnow()}",
+                        #         FETCH_DURATION=f"{self.__results_instance.results_tuple.fetch_duration}",
+                        #         FETCHED_ROWS=f"{self.__results_instance.rows_fetched}",
+                        #         INSERT_DURATION=f"{self.__results_instance.inserted_tuple.insert_duration}",
+                        #         INSERTED_ROWS=f"{len(self.__results_instance.original_results)}")
+                        #
+                        # kpi_def_put_dict = dict(kpi_id=self.kpi_def.get("kpi_id"),
+                        #                         kpi_time_agg_json=json.dumps(self.time_agg_update_template))
+                        # update_resp_tuple = self._kpi_rest_api.update_kpi(update_payload=kpi_def_put_dict)
+                        # if not update_resp_tuple.return_code:
+                        #     raise InternalServerError
+                        # else:
+                        #     return True
                 else:
                     kpi_pipeline_app.logger.warning(
                         f"{self.log_entry_key}  No new data could be curated for this kpi. | "
