@@ -28,7 +28,7 @@ class BaseConfig:
     else:
         SQLALCHEMY_DATABASE_URI = SQLALCHEMY_PG_DATABASE_URI
     KPI_REST_API_BASE_URL = os.environ.get("kpi_api_url")
-    EMAIL_SERVICE_ENABLED = strtobool(os.environ.get("email_service_enabled", "False"))
+    EMAIL_SERVICE_ENABLED = False
     MAIL_SERVER = "Corpmta.uscc.com"
     MAIL_PORT = 25
     MAIL_DEBUG = False
@@ -98,3 +98,4 @@ class ProductionConfig(BaseConfig):
     PORT = os.environ.get("PORT", 8080)
     HOST = os.environ.get("HOST", "0.0.0.0")
     SERVICE_NAME = os.environ.get("service_name", "KPISPROD_APP")
+    EMAIL_SERVICE_ENABLED = True

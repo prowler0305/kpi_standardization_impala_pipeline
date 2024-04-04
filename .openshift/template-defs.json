@@ -7,7 +7,7 @@
                 "CPU_REQ": "300m",
                 "MEM_LIMIT": "7100Mi",
                 "MEM_REQ": "2000Mi",
-                "REPLICAS": "1",
+                "REPLICAS": "0",
                 "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                 "ORGANIZATION": "Security Applications Analytics Automation",
                 "PYTHONUNBUFFERED": "1",

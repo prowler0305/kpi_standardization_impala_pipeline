@@ -1,4 +1,5 @@
 import logging
+from distutils.util import strtobool
 
 from flask import current_app as kpi_pipeline_app
 
@@ -53,6 +54,17 @@ def override_app_log_level():
     logging.getLogger('measure_logger').setLevel(DynamicConfig.config_map_tuple.config_map_dict.get("measure_logger",
                                                                                                     DynamicConfig.config_map_tuple.config_map_dict.get(
                                                                                                         "kpi_logging_level")).upper())
+
+
+@kpi_pipeline_app.before_request
+def override_email_service():
+    """
+    Overrides the Email Service to indicate if emails should be sent or not.
+    :return:
+    """
+    if DynamicConfig.config_map_tuple.config_map_dict.get("email_service_enabled") is not None:
+        kpi_pipeline_app.config["EMAIL_SERVICE_ENABLED"] = strtobool(
+            DynamicConfig.config_map_tuple.config_map_dict.get("email_service_enabled"))
 
 
 """

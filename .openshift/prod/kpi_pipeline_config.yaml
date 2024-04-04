@@ -1,0 +1,28 @@
+apiVersion: v1
+data:
+  kpi_platform_config_file: |+
+    {
+      "kpi_platform_maintainers": ["Andrew.Spear@uscellular.com", "Brent.Amos@uscellular.com"],
+      "config_debug": "False",
+      "kpi_logging_level": "INFO",
+      "measure_logger": "WARNING",
+      "kpi_logging_detail_level": "3",
+      "sql_verbose": "False",
+      "email_service_enabled": "True",
+      "KPI_MEASUREMENT_DETAIL" : {"Insert_Results_Duration": "True",
+                                  "Insert_Results_Records_Inserted": "True",
+                                  "Overall_Retrieve_Record_Count_Returned": "True",
+                                  "Overall_Retrieve_Results_Duration": "True",
+                                  "Results_Prep_Duration": "True",
+                                  "Results_Prep_Record_Count_Returned": "True",
+                                  "Secondary_Source_Query_Execution_Duration": "True",
+                                  "Source_Query_Execution_Duration": "True",
+                                  "Source_Result_Fetch_Duration": "True",
+                                  "Source_Result_Fetch_Records": "True",
+                                  "Max_Previously_Written_GroupDates_Results_Duration": "True"
+                                }
+    }
+
+kind: ConfigMap
+metadata:
+  name: kpi-pipeline-config
