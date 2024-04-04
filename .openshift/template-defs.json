@@ -11,7 +11,6 @@
                 "KPI_PLATFORM_CONFIG_FILE": "/opt/kpi_pipeline_config_files/kpi_platform_config_file",
                 "ORGANIZATION": "Security Applications Analytics Automation",
                 "PYTHONUNBUFFERED": "1",
-                "APP_ENV": "config.QaConfig",
                 "SVC_PORT": "8080",
                 "PORT": "8080",
                 "DB_HOST": "shracdev-scan.uscc.com",
@@ -20,7 +19,7 @@
                 "KRB5_CONFIG": "/mnt/krb/krb5.conf",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
-                "BACKEND_DB_VENDOR": "postgres",
+                "BACKEND_DB_VENDOR": "oracle",
                 "ROUTE_TIMEOUT": "60s",
                 "RESULTS_POOL_TIMEOUT":"60",
                 "RESULTS_POOL_SIZE":"30",
@@ -30,51 +29,41 @@
                 "SRC_POOL_SIZE":"10",
                 "SRC_POOL_RECYCLE":"300",
                 "SRC_MAX_OVERFLOW":"20",
-                "initialDelaySeconds": "60",
-                "timeoutSeconds": "1",
-                "periodSeconds": "300",
-                "successThreshold": "1",
-                "failureThreshold": "3",
                 "EMAIL_EXCEPTION_EXCLUSION_LIST": "TimeoutError"
             },
             "dev": {
                 "params": {
-                    "BACKEND_DB_VENDOR": "oracle",
-                    "KPI_API_URL": "https://kpi-api-dev.apps.engocp-np.uscc.com/api/v1",
-                    "REPLICAS": "1",
-                    "ROUTE_HOST": "kpi-impala-pipeline-dev.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "60s"
+                    "KPI_API_URL": "http://kpi-rest-api.sa768-dev.svc.cluster.local:8080/api/v1",
+                    "APP_ENV": "config.DevelopmentConfig"
                 }
             },
             "prod": {
                 "params": {
                     "APP_ENV": "config.ProductionConfig",
-                    "DB_HOST": "to-be-filled-in-later",
-                    "DB_PORT": "to-be-filled-in-later"
+                    "DB_HOST": "KPISPRD.USCC.COM",
+                    "DB_PORT": "1523",
+                    "KPI_API_URL": "http://kpi-rest-api.sa768-prod.svc.cluster.local:8080/api/v1",
+                    "REPLICAS": "7",
+                    "STRATEGY": "RECREATE"
                 }
             },
             "templateName": "dc-svc-route-template",
             "qa": {
                 "params": {
-                    "DB_NAME": "kpi_platform_dev",
-                    "KPI_API_URL": "https://kpi-api-qa.apps.engocp-np.uscc.com/api/v1",
-                    "REPLICAS": "7",
-                    "ROUTE_HOST": "kpi-impala-pipeline-qa.apps.engocp-np.uscc.com",
-                    "ROUTE_TIMEOUT": "45s"
+                    "APP_ENV": "config.QaConfig",
+                    "KPI_API_URL": "http://kpi-rest-api.sa768-qa.svc.cluster.local:8080/api/v1"
                 }
             },
             "uat": {
                 "params": {
-                     "DB_NAME": "kpi_platform_uat",
-                    "KPI_API_URL": "https://kpi-api-uat.apps.engocp-np.uscc.com/api/v1",
-                    "ROUTE_HOST": "kpi-impala-pipeline-uat.apps.engocp-np.uscc.com"
+                    "KPI_API_URL": "http://kpi-rest-api.sa768-uat.svc.cluster.local:8080/api/v1",
+                    "APP_ENV": "config.UatConfig"
                 }
             },
             "stg": {
                 "params": {
-                    "DB_NAME": "kpi_platform_stg",
-                    "KPI_API_URL": "https://kpi-api-stg.apps.engocp-np.uscc.com/api/v1",
-                    "ROUTE_HOST": "kpi-impala-pipeline-stg.apps.engocp-np.uscc.com"
+                    "KPI_API_URL": "http://kpi-rest-api.sa768-stg.svc.cluster.local:8080/api/v1",
+                    "APP_ENV": "config.StgConfig"
                 }
             }
         }        
