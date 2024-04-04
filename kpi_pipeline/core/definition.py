@@ -647,8 +647,7 @@ class Definition(object):
                 to_address = self.methodology_type_dict.get("owner_email_addr").split(",")
                 self.list_o_cc_addrs.extend(
                     self.methodology_type_dict.get("supported_by_email_addr").split(","))
-                email_body = f"Error code: {inserted_results_nt.except_obj.orig.code}\n" \
-                             f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
+                email_body = f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
                              f"Populated SQL Query Template that generated this email:\n{self.sql_statement}\n"
                 Common.create_email(email_subj, to_addrs=to_address, body_content=email_body,
                                     cc_addrs=self.list_o_cc_addrs)
@@ -659,8 +658,8 @@ class Definition(object):
                             f"Attributes for exception: {dir(inserted_results_nt.except_obj)}\n" \
                             f"Exception.orig: {inserted_results_nt.except_obj.orig}\n" \
                             f"Attributes for exception.orig: {dir(inserted_results_nt.except_obj.orig)}\n" \
-                            f"Error code: ORA-{inserted_results_nt.except_obj.orig.args[0].code}\n" \
-                            f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n"
+                            f"SQL Insert Statement Attempted: {inserted_results_nt.except_obj.statement}\n\n" \
+                            f"Populated SQL Query Template that generated this email:\n{self.sql_statement}"
 
                 kpi_pipeline_app.logger.exception(error_msg)
                 email_subj = f"Critical Error: Insert Error for kpi_id: {self.kpi_def.get('kpi_id')} Time Aggregation: {self.time_agg}"
