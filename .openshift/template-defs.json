@@ -29,6 +29,7 @@
                 "SRC_POOL_SIZE":"10",
                 "SRC_POOL_RECYCLE":"300",
                 "SRC_MAX_OVERFLOW":"20",
+                "ROUTE_HOST": "not-implemented",
                 "EMAIL_EXCEPTION_EXCLUSION_LIST": "TimeoutError"
             },
             "dev": {
