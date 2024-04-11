@@ -44,8 +44,7 @@
                     "DB_HOST": "KPISPRD.USCC.COM",
                     "DB_PORT": "1523",
                     "KPI_API_URL": "http://kpi-rest-api.sa768-prod.svc.cluster.local:8080/api/v1",
-                    "REPLICAS": "7",
-                    "STRATEGY": "RECREATE"
+                    "REPLICAS": "7"
                 }
             },
             "templateName": "dc-svc-route-template",
