@@ -12,7 +12,7 @@ class BaseConfig:
     PREFERRED_URL_SCHEME = "https"
     USE_RELOADER = False
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SERVICE_NAME = os.environ.get("service_name", "KPISDEV_APP")
+    SERVICE_NAME = os.environ.get("odb_service_name", "KPISDEV_APP")
     INTERNAL_DB_SCHEMA = os.environ.get("internal_schema", "KPIS_DEV")
     SQLALCHEMY_PG_DATABASE_URI = 'postgresql://{}:{}@{}:{}/{}'.format(os.environ.get('db_user'),
                                                                       os.environ.get('db_pass'),
@@ -34,7 +34,6 @@ class BaseConfig:
     MAIL_DEBUG = False
     MAIL_DEFAULT_SENDER = 'KPI_Standardization_Platform@noreply.com'
     KPI_PLATFORM_CONFIG_FILE = os.environ.get("kpi_platform_config_file")
-    # KPI_LOGGING_DETAIL_LEVEL = int(os.environ.get("KPI_DEBUG_DETAIL_LEVEL", "0"))  # Higher value = more detail
 
     KINIT_LOCATION = os.environ.get("kinit_location", "/usr/bin/kinit")
     KEYTAB_FILE_LOC = os.environ.get("keytab_file".upper())
@@ -97,5 +96,18 @@ class ProductionConfig(BaseConfig):
     DEBUG = False
     PORT = os.environ.get("PORT", 8080)
     HOST = os.environ.get("HOST", "0.0.0.0")
-    SERVICE_NAME = os.environ.get("service_name", "KPISPROD_APP")
+    SERVICE_NAME = os.environ.get("odb_service_name", "KPISPROD_APP")
     EMAIL_SERVICE_ENABLED = True
+    SQLALCHEMY_ORACLE_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))/?encoding=UTF-8&nencoding=UTF-8'.format(
+        os.environ.get('db_user'), os.environ.get('db_pass'),
+        os.environ.get('db_host'), os.environ.get('db_port'),
+        SERVICE_NAME)
+    SQLALCHEMY_PG_DATABASE_URI = 'postgresql://{}:{}@{}:{}/{}'.format(os.environ.get('db_user'),
+                                                                      os.environ.get('db_pass'),
+                                                                      os.environ.get('db_host'),
+                                                                      os.environ.get('db_port'),
+                                                                      os.environ.get('db_name'))
+    if BaseConfig.BACKEND_DB_VENDOR == 'oracle':
+        SQLALCHEMY_DATABASE_URI = SQLALCHEMY_ORACLE_DATABASE_URI
+    else:
+        SQLALCHEMY_DATABASE_URI = SQLALCHEMY_PG_DATABASE_URI
