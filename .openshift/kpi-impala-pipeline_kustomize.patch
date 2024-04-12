@@ -7,20 +7,12 @@
     value: '/usr/lib64/libtcmalloc_minimal.so.4'
   - name: app_env
     value: ${APP_ENV}
-  - name: backend_db_vendor
-    value: ${BACKEND_DB_VENDOR}
   - name: db_host
     value: ${DB_HOST}
   - name: db_port
     value: ${DB_PORT}
   - name: db_name
     value: ${DB_NAME}
-  - name: odb_host
-    value: ${ODB_HOST}
-  - name: odb_port
-    value: ${ODB_PORT}
-  - name: odb_service_name
-    value: ${ODB_SERVICE_NAME}
   - name: kpi_api_url
     value: ${KPI_API_URL}
   - name: kpi_platform_config_file
@@ -107,13 +99,6 @@
 - op: add
   path: /parameters/-
   value:
-    description: BACKEND_DB_VENDOR
-    displayName: BACKEND_DB_VENDOR
-    name: BACKEND_DB_VENDOR
-    required: true
-- op: add
-  path: /parameters/-
-  value:
     description: DB_HOST
     displayName: DB_HOST
     name: DB_HOST
@@ -125,27 +110,6 @@
     displayName: DB_PORT
     name: DB_PORT
     required: true
-- op: add
-  path: /parameters/-
-  value:
-    description: DB_NAME
-    displayName: DB_NAME
-    name: DB_NAME
-    required: false
-- op: add
-  path: /parameters/-
-  value:
-    description: Oracle internal Host Name
-    displayName: ODB_HOST
-    name: ODB_HOST
-    required: false
-- op: add
-  path: /parameters/-
-  value:
-    description: Oracle internal database port number
-    displayName: ODB_PORT
-    name: ODB_PORT
-    required: false
 - op: add
   path: /parameters/-
   value:

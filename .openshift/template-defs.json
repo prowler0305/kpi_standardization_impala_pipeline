@@ -19,7 +19,6 @@
                 "KRB5_CONFIG": "/mnt/krb/krb5.conf",
                 "KEYTAB_PRINCIPLE": "svc_ea_dashboard@INT.USC.LOCAL",
                 "USER": "svc_ea_dashboard",
-                "BACKEND_DB_VENDOR": "oracle",
                 "ROUTE_TIMEOUT": "60s",
                 "RESULTS_POOL_TIMEOUT":"60",
                 "RESULTS_POOL_SIZE":"30",
