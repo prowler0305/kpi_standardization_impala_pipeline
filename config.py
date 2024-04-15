@@ -96,7 +96,7 @@ class ProductionConfig(BaseConfig):
     DEBUG = False
     PORT = os.environ.get("PORT", 8080)
     HOST = os.environ.get("HOST", "0.0.0.0")
-    SERVICE_NAME = os.environ.get("odb_service_name", "KPISPROD_APP")
+    SERVICE_NAME = os.environ.get("odb_service_name", "KPISPRD_APP")
     EMAIL_SERVICE_ENABLED = True
     SQLALCHEMY_ORACLE_DATABASE_URI = 'oracle+cx_oracle://{}:{}@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SERVICE_NAME={})))/?encoding=UTF-8&nencoding=UTF-8'.format(
         os.environ.get('db_user'), os.environ.get('db_pass'),
