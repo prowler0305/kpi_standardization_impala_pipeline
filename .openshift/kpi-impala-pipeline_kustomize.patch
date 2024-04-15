@@ -11,8 +11,6 @@
     value: ${DB_HOST}
   - name: db_port
     value: ${DB_PORT}
-  - name: db_name
-    value: ${DB_NAME}
   - name: kpi_api_url
     value: ${KPI_API_URL}
   - name: kpi_platform_config_file
