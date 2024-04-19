@@ -140,6 +140,7 @@ class KpiRestApi(object):
         """
         kpi_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "kpi_api_resp"])
         try:
+            update_payload["from_pipeline"] = True
             update_resp = self._put_request(requested_url=f"{self.kpi_base}/kpi", put_body_payload=update_payload)
             if update_resp.status_code == requests.codes.ok:
                 return kpi_api_resp_tuple(True, update_resp)
