@@ -129,12 +129,15 @@ class Database(object):
                     False, list()) - if any parameters could not be substituted, list contains the parameters that
                     could not be found
         """
-        sql_template = sql_query_template
+        sql_template = sql_query_template.replace('T_TIME_AGGREGATION', time_agg).replace('V_TIME_AGGREGATION', time_agg)
         not_found_list = list()
         rc = True
-        for sql_key in dict_sub_parameters.get("KeyFields").keys():
+        for sql_key, key_flag in dict_sub_parameters.get("KeyFields").items():
             data_param_key = None
             data_param_val = None
+            default_value = None
+            if key_flag == 'Optional':
+                default_value = ""
             if sql_key.startswith("D_", 0, 2):
                 data_param_key = sql_key.split("D_")[1]
                 data_param_val = str(kpi_def.get(data_param_key.lower()))
@@ -142,32 +145,31 @@ class Database(object):
                 if sql_key == "P_FILTER_STRING":
                     data_param_val = DatabaseHelper.evaluate_filters(kpi_def_params_dict.get(sql_key))
                 else:
-                    data_param_val = kpi_def_params_dict.get(sql_key)
+                    data_param_val = kpi_def_params_dict.get(sql_key, default_value)
             elif sql_key.startswith("T_", 0, 2):
-                if sql_key == 'T_TIME_AGGREGATION':
-                    data_param_val = time_agg
-                elif sql_key == "T_FILTER_STRING":
+                if sql_key == "T_FILTER_STRING":
                     data_param_val = DatabaseHelper.evaluate_filters(kpi_time_agg_dict.get(time_agg).get(sql_key))
                 else:
-                    data_param_val = kpi_time_agg_dict.get(time_agg).get(sql_key)
+                    data_param_val = kpi_time_agg_dict.get(time_agg).get(sql_key, default_value)
             elif sql_key.startswith("V_", 0, 2):
                 data_param_val = kpi_time_agg_dict.get(time_agg).get("T_LAST_RUN_UTC")
             elif sql_key.startswith("M_", 0, 2):
                 data_param_key = sql_key.split("M_")[1].lower()
-                data_param_val = kpi_def.get("methodology_type_detail").get(data_param_key)
+                data_param_val = kpi_def.get("methodology_type_detail").get(data_param_key, default_value)
             else:
                 pass
 
             if sql_key in sql_query_template:
                 try:
-                    sql_template = sql_template.replace(sql_key, data_param_val)
+                    sql_template = sql_template.replace(sql_key, str(data_param_val))
                 except TypeError as te:
-                    kpi_pipeline_app.logger.error(f"sql_key: {sql_key} | data_param_val: {data_param_val}")
+                    kpi_pipeline_app.logger.error(f"sql_key: {sql_key} key_type: {key_flag} | data_param_val: {data_param_val}")
                     rc = False
                     not_found_list.append(sql_key)
             else:
-                rc = False
-                not_found_list.append(sql_key)
+                if key_flag == 'Required':
+                    rc = False
+                    not_found_list.append(sql_key)
         if rc:
             self._sql_obj = sql_template
         else:
