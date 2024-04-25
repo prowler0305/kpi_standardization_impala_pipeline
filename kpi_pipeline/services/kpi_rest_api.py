@@ -1,3 +1,4 @@
+import json
 import os
 from collections import namedtuple
 
@@ -145,17 +146,18 @@ class KpiRestApi(object):
             if update_resp.status_code == requests.codes.ok:
                 return kpi_api_resp_tuple(True, update_resp)
             else:
-                kpi_pipeline_app.logger.error(
-                    f"Updating information for KPI '{update_payload.get('kpi_id')}' returned status code: {update_resp.status_code} | Reason: {update_resp.reason}")
+                err_msg = f"Updating information for KPI {update_payload.get('kpi_id')} returned status code: {update_resp.status_code} | Reason: {update_resp.reason}"
+                kpi_pipeline_app.logger.error(err_msg)
+                Common.create_email(subject=err_msg, to_addrs=self.maintainers, body_content=json.dumps(update_payload, indent=2))
                 return kpi_api_resp_tuple(False, update_resp)
 
         except RetryError:
-            Common.create_email(self.retry_err_msg, self.maintainers, "")
+            Common.create_email(subject=self.retry_err_msg, to_addrs=self.maintainers, body_content="")
             return kpi_api_resp_tuple(False, None)
         except ConnectionError:
             kpi_pipeline_app.logger.error(
                 f"Could not update kpi_id: {update_payload.get('kpi_id')} | with kpi_time_agg_json: {update_payload['kpi_time_agg_json']}")
-            Common.create_email(self.conn_err_msg, self.maintainers, "")
+            Common.create_email(subject=self.conn_err_msg, to_addrs=self.maintainers, body_content="")
             return kpi_api_resp_tuple(False, None)
 
     def add_measurement(self, add_payload: dict) -> namedtuple:
