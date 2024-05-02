@@ -112,7 +112,8 @@ class KpiRestApi(object):
         """
         kpi_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "kpi_api_resp", "kpi_resp_dict"])
         try:
-            kpi_def_resp = self._get_request(requested_url=f"{self.kpi_base}/kpi", query_params=dict(kpi_id=kpi_id))
+            kpi_def_resp = self._get_request(requested_url=f"{self.kpi_base}/kpi",
+                                             query_params=dict(kpi_id=kpi_id, verbose=True))
             if kpi_def_resp.status_code == requests.codes.ok:
                 try:
                     return kpi_api_resp_tuple(True, kpi_def_resp, kpi_def_resp.json())
