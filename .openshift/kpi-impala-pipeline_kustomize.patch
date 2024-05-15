@@ -66,6 +66,8 @@
     readOnly: true
   - mountPath: /mnt
     name: keytab-secret
+  - mountPath: /mnt/keytab_secret_primary
+    name: keytab-secret-primary
   - mountPath: /mnt/krb
     name: krb5-config
   - mountPath: /mnt/certs
@@ -86,6 +88,9 @@
   - name: keytab-secret
     secret:
       secretName: keytab-secret
+  - name: keytab-secret-primary
+    secret:
+      secretName: keytab-secret-primary
 
 - op: add
   path: /parameters/-

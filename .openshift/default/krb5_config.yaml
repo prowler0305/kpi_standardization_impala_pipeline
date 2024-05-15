@@ -16,11 +16,12 @@ data:
 
     [realms]
     INT.USC.LOCAL = {
-      kdc = wimiduscdc001.int.usc.local
-      kdc = wimiduscdc002.int.usc.local
-      kdc = tnknxuscdc001.int.usc.local
-      kdc = tnknxuscdc002.int.usc.local
-      admin_server = tnknxuscdc001.int.usc.local
+      kdc = spwintdc01.int.usc.local
+      kdc = spwintdc02.int.usc.local
+      kdc = spwintdc03.int.usc.local
+      kdc = kpwintdc01.int.usc.local
+      kdc = kpwintdc02.int.usc.local
+      kdc = kpwintdc03.int.usc.local
     }
 
     [domain_realm]
