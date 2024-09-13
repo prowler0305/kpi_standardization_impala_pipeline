@@ -1,6 +1,7 @@
 import json
 import os
 from collections import namedtuple
+from datetime import datetime
 
 import requests
 from flask import current_app as kpi_pipeline_app
@@ -188,3 +189,31 @@ class KpiRestApi(object):
                 f"{add_payload.get('instance_id')} measurement_name: {add_payload.get('measurement_name')} measurement_value: {add_payload.get('measurement_value')}")
             Common.create_email(self.conn_err_msg, self.maintainers, "")
             return kpi_api_resp_tuple(False, None)
+
+    def truncate_date_to_time_agg_boundary(self, current_datetime_value: datetime, time_agg: str) -> namedtuple:
+        """
+        Calls the KPI REST API endpoint /trunc_date to truncate the given datetime to its appropriate time aggregation
+        boundary
+        :param current_datetime_value:
+        :param time_agg:
+        :return: time aggregation boundary datetime obj.
+        """
+        kpi_api_resp_tuple = namedtuple("ApiGetResp", ["return_code", "kpi_api_resp", "truncated_datetime_obj"])
+        try:
+            trunc_date_resp = self._get_request(requested_url=f"{self.kpi_base}/trunc_date",
+                                                query_params=dict(date_value=current_datetime_value,
+                                                                  truncate_type=time_agg))
+            if trunc_date_resp == requests.codes.ok:
+                return kpi_api_resp_tuple(True, trunc_date_resp, datetime.strptime(trunc_date_resp.json().get('truncated_date'), "%Y-%m-%d %H:%M:%S"))
+            else:
+                return kpi_api_resp_tuple(False, trunc_date_resp, None)
+
+        except RetryError:
+            kpi_pipeline_app.logger.error(
+                f"Truncate datetime: {current_datetime_value} failed after multiple retries")
+            Common.create_email(self.retry_err_msg, self.maintainers, "")
+            return kpi_api_resp_tuple(False, None, None)
+        except ConnectionError:
+            kpi_pipeline_app.logger.error(f"Could not truncate datetime: {current_datetime_value} | with time_aggregation: {time_agg}")
+            Common.create_email(self.conn_err_msg, self.maintainers, "")
+            return kpi_api_resp_tuple(False, None, None)
