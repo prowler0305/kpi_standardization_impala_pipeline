@@ -806,12 +806,19 @@ class Definition(object):
         override_advance_days = float(self.kpi_time_agg_dict.get(self.time_agg).get("OVERRIDE_ADVANCE_DAYS",
                                                                                     str(self.time_agg_advance_defaults.get(
                                                                                         self.time_agg))))
-        if self.pull_window_end + timedelta(minutes=self.days_to_pull * 24 * 60 * 2) < datetime.utcnow():
+        if self.pull_window_end + timedelta(days=2) < datetime.utcnow():
             new_last_run_utc = self.pull_window_end
         else:
             new_last_run_utc = min_date + timedelta(minutes=int(override_advance_days * 24 * 60))
+
+        # INFO: Truncate the new_last_run_utc to the appropriate time_agg boundary.
+        truncdate_resp_tuple = self._kpi_rest_api.truncate_date_to_time_agg_boundary(current_datetime_value=new_last_run_utc, time_agg=self.time_agg)
+        if truncdate_resp_tuple.return_code:
+            new_last_run_utc = truncdate_resp_tuple.truncated_datetime_obj
+
         advance_history = self.kpi_time_agg_dict.get(self.time_agg).get("ADVANCE_HISTORY", list())
         advance_history.append(dict(ADVANCE_TIME=datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+                                    OLD_LAST_RUN_UTC=self.last_run_datetime.strftime("%Y-%m-%d %H:%M:%S"),
                                     NEW_LAST_RUN_UTC=new_last_run_utc.strftime("%Y-%m-%d %H:%M:%S")))
         if len(advance_history) > 20:
             advance_history.pop(0)
